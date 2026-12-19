@@ -340,7 +340,7 @@ function initPrograms(data) {
             <div class="program-benefit-item">${checkIcon} <span>${b}</span></div>
           `).join("")}
         </div>
-        <a href="#contact" class="btn btn-outline-orange program-cta scroll-link">BOOK A FREE TRIAL</a>
+        <a href="#contact" class="btn btn-outline-orange program-cta scroll-link">Book a Trial</a>
       `;
       container.appendChild(card);
     });

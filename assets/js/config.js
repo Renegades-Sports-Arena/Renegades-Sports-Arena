@@ -29,7 +29,7 @@ const DEFAULT_CONFIG = {
     videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-cricket-batsman-hitting-a-ball-40294-large.mp4",
     fallbackImageUrl: "assets/images/facility_turf.jpg",
     primaryCtaText: "JOIN THE ACADEMY",
-    secondaryCtaText: "BOOK A FREE TRIAL",
+    secondaryCtaText: "Book a Trial",
     shopCtaText: "EXPLORE THE SHOP"
   },
   whyChooseUs: {

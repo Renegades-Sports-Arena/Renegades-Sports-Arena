@@ -75,6 +75,9 @@
     ]
   }
   </script>
+  <link rel="stylesheet" href="assets/css/editorial.css">
+  <script src="assets/js/theme.js"></script>
+<script src="assets/js/editorial.js" defer></script>
 </head>
 
 <body>
@@ -112,19 +115,18 @@
 
       <!-- Desktop Nav -->
       <nav class="nav" aria-label="Main Navigation">
-        <a href="#home" class="nav-link active scroll-link">Home</a>
-        <a href="#programs" class="nav-link scroll-link">Programs</a>
-        <a href="#pathway" class="nav-link scroll-link">Cricket Academy</a>
-        <a href="#mlb-baseball" class="nav-link scroll-link">⚾ MLB Baseball Program</a>
-        <a href="#facilities" class="nav-link scroll-link">Facilities</a>
-        <a href="#gallery" class="nav-link scroll-link">Gallery</a>
-        <a href="#shop" class="nav-link scroll-link">Shop</a>
-        <a href="#tournaments" class="nav-link scroll-link">🏆 Tournaments</a>
-        <a href="#hall-of-fame" class="nav-link scroll-link">⭐ Hall of Fame</a>
-        <a href="queens.html" class="nav-link" style="color: #A78BFA; font-weight: 700;">👸 Queens</a>
-        <a href="portal.html" class="nav-link" style="color: var(--accent-primary); font-weight: 700;">Portal Login</a>
-        <a href="#contact" class="btn btn-outline-orange header-cta scroll-link">Contact</a>
-      </nav>
+ <a href="#home" class="nav-link scroll-link">Home</a>
+ <details class="nav-group"><summary>Academy</summary><div class="nav-dropdown">
+ <a href="#pathway" class="scroll-link">Cricket Academy</a><a href="#programs" class="scroll-link">Programs</a><a href="#mlb-baseball" class="scroll-link">MLB Baseball Program</a><a href="#contact" class="scroll-link">Book a Trial</a>
+ </div></details>
+ <details class="nav-group"><summary>Facilities</summary><div class="nav-dropdown">
+ <a href="#facilities" class="scroll-link">Facilities</a><a href="#future-arena" class="scroll-link">Training Areas</a><a href="#gallery" class="scroll-link">Gallery</a>
+ </div></details>
+ <details class="nav-group"><summary>Community</summary><div class="nav-dropdown">
+ <a href="#tournaments" class="scroll-link">Tournaments</a><a href="#hall-of-fame" class="scroll-link">Hall of Fame</a><a href="queens.html">Renegades Queens</a><a href="#associated-network" class="scroll-link">Associated Club Network</a>
+ </div></details>
+ <a href="#shop" class="nav-link scroll-link">Shop</a><a href="portal.html" class="nav-link">Portal login</a><a href="#contact" class="btn btn-outline-orange header-cta scroll-link">Enquire</a>
+</nav>
 
       <!-- Mobile Nav Trigger -->
       <button class="mobile-nav-toggle" aria-label="Toggle mobile menu" aria-expanded="false">
@@ -140,22 +142,18 @@
        ========================================================================== -->
   <section class="hero" id="hero-section">
     <!-- Cinematic loop video -->
-    <video class="hero-video-bg" autoplay loop muted playsinline
-      poster="https://images.unsplash.com/photo-1531415080290-bc9854593f6f?auto=format&fit=crop&w=1920&q=80">
-      <source src="https://assets.mixkit.co/videos/preview/mixkit-cricket-batsman-hitting-a-ball-40294-large.mp4"
-        type="video/mp4">
-    </video>
+    <img class="hero-photo" src="assets/images/training_coaching.jpg" alt="Coaching session at Renegades Sports Arena" fetchpriority="high">
     <div class="hero-overlay"></div>
 
     <div class="hero-content">
       <h1 class="hero-title">RENEGADES SPORTS ARENA</h1>
-      <p class="hero-sub">Train. Get Exposure. Get Equipped. Get Opportunities.</p>
+      <p class="hero-sub">Cricket training and a place to play in Bengaluru.</p>
       <div class="hero-tagline"
         style="font-family: var(--font-display); font-size: 1.15rem; color: var(--text-secondary); margin-bottom: 2.5rem; text-transform: uppercase; letter-spacing: 1px;">
-        Building Cricketers. Creating Opportunities. Connecting Talent to Competitive Cricket.</div>
+        Explore our programs, meet the coaches and find your next session.</div>
       <div class="hero-btn-container">
         <a href="#contact" class="btn btn-primary hero-btn-primary scroll-link">JOIN THE ACADEMY</a>
-        <a href="#contact" class="btn btn-secondary hero-btn-secondary scroll-link">BOOK A FREE TRIAL</a>
+        <a href="#contact" class="btn btn-secondary hero-btn-secondary scroll-link">Book a Trial</a>
         <a href="#shop" class="btn btn-outline-orange hero-btn-shop scroll-link">EXPLORE THE SHOP</a>
       </div>
     </div>
@@ -172,6 +170,7 @@
   <!-- ==========================================================================
        WHY RENEGADES SECTION
        ========================================================================== -->
+<section class="home-intro"><h2>A place to learn, practise and play.</h2><p>Discover cricket programs, coaching and training spaces at Renegades Sports Arena. Explore the academy or contact our team to discuss a trial session.</p></section>
   <section class="section" id="why-choose-us">
     <div class="container">
       <div class="section-header reveal-element">
@@ -749,7 +748,7 @@
     <div class="container">
       <div class="section-header reveal-element">
         <span class="section-subtitle">HIGH PERFORMANCE ARENA</span>
-        <h2 class="section-title">World-Class Training Facilities</h2>
+        <h2 class="section-title">Our training facilities</h2>
         <p class="section-desc">Access premier turf box nets, physical strength zones, side-arm practice, and one-on-one
           specialized sessions. (Note: A new two-turf wicket pitch ground is currently being developed).</p>
       </div>
@@ -1554,3 +1553,4 @@
 </body>
 
 </html>
+

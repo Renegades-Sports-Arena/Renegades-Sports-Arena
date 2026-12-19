@@ -51,6 +51,8 @@
     }
   }
   </script>
+  <link rel="stylesheet" href="assets/css/editorial.css">
+  <script src="assets/js/theme.js"></script>
 </head>
 
 <body class="queens-theme">
@@ -364,7 +366,7 @@
             <textarea id="qMessage" class="form-control" style="background: var(--queens-bg-secondary); border: 1px solid var(--queens-glass-border); color: #fff;" placeholder="Share your experience or training targets..."></textarea>
           </div>
 
-          <button type="submit" class="btn btn-queens-primary" style="width: 100%; margin-top: 1rem;">BOOK FREE TRIAL SESSION</button>
+          <button type="submit" class="btn btn-queens-primary" style="width: 100%; margin-top: 1rem;">Book a Trial</button>
         </form>
       </div>
     </div>
@@ -432,7 +434,7 @@
       const skill = document.getElementById("qSkill").value;
       const message = document.getElementById("qMessage").value.trim();
 
-      const waText = encodeURIComponent(`Hello Renegades Queens Franchise! I would like to book a Free Trial Net Session.
+      const waText = encodeURIComponent(`Hello Renegades Queens Franchise! I would like to Book a Trial Net Session.
       
 Details:
 Name: ${name}
@@ -449,3 +451,4 @@ Notes: ${message || 'None'}`);
 </body>
 
 </html>
+
