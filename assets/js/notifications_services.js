@@ -161,7 +161,7 @@ class EmailNotificationService {
 
   static formatTemplate(templateName, variables) {
     const templates = {
-      trial_confirmation: "Dear {name},\n\nYour free trial session is confirmed for {date} at {slot}.\n\nBest regards,\nRenegades Sports Arena",
+      trial_confirmation: "Dear {name},\n\nYour trial session is confirmed for {date} at {slot}.\n\nBest regards,\nRenegades Sports Arena",
       fee_reminder: "Dear Parent,\n\nThis is a reminder that the invoice {invoice} for {student_name} is outstanding. Amount: INR {amount}.\n\nBest regards,\nRenegades Sports Arena",
       payment_confirmation: "Dear {name},\n\nWe have successfully received your payment of INR {amount} for invoice {invoice}. Thank you for your payment.\n\nBest regards,\nRenegades Sports Arena"
     };

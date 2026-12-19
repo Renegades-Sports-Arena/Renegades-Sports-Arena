@@ -1098,7 +1098,7 @@ BEGIN
   PERFORM public.queue_email_notification(
     NEW.email,
     'trial_confirmation',
-    'Free Trial Session Confirmed - Renegades Sports Arena',
+    'Trial Session Confirmed - Renegades Sports Arena',
     jsonb_build_object(
       'name', NEW.name,
       'date', NEW.booking_date::text,

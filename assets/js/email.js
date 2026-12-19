@@ -212,7 +212,7 @@ function generatePlayerEmailHTML(details) {
             <div class="email-body">
                 <div class="greeting">Hello ${details.name},</div>
                 <div class="intro-text">
-                    Your request for a free turf trial session has been confirmed! We are thrilled to welcome you to our high-performance training grounds. Below are your session schedule and reporting details.
+                    Your request for a trial session has been confirmed! We are thrilled to welcome you to our high-performance training grounds. Below are your session schedule and reporting details.
                 </div>
                 
                 <div class="details-card">
@@ -368,7 +368,7 @@ function generateAdminEmailHTML(details) {
             </div>
             <div class="body">
                 <div class="alert-banner">
-                    ⚡ A new player has registered for a free trial session on the website.
+                    ⚡ A new player has registered for a trial session on the website.
                 </div>
                 
                 <table>

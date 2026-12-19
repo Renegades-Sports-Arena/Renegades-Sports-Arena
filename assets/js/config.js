@@ -18,7 +18,7 @@ const DEFAULT_CONFIG = {
     youtubeUrl: "https://youtube.com/c/renegadessports",
     googleBusinessUrl: "https://g.page/renegades-sports-arena/review",
     announcementEnabled: true,
-    announcementText: "🔥 Admissions open for the 2026 Season! Book a free turf trial session now.",
+    announcementText: "🔥 Admissions open for the 2026 Season! Book a Trial.",
     announcementBgColor: "#FF6B00",
     announcementLink: "#contact"
   },

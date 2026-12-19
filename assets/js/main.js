@@ -1440,7 +1440,7 @@ function initContactForm(generalData) {
 
       // Display Success Modal or UI with WhatsApp confirmation CTA
       if (successBox) {
-        const waText = encodeURIComponent(`Hello Renegades Sports Arena! I have submitted a Free Trial Booking via your website.
+        const waText = encodeURIComponent(`Hello Renegades Sports Arena! I have submitted a Trial Booking via your website.
 
 Details:
 Name: ${name}

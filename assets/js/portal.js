@@ -2696,7 +2696,7 @@ function applyAlertTemplate() {
       break;
     case "trial_confirmation":
       subject = "⚾ Trial Session Booking Confirmation";
-      body = `Congratulations! Your free trial session at Renegades Sports Arena is confirmed for tomorrow. We look forward to seeing you!`;
+      body = `Congratulations! Your trial session at Renegades Sports Arena is confirmed for tomorrow. We look forward to seeing you!`;
       break;
     case "birthday_wish":
       subject = "🎂 Happy Birthday from RSA!";

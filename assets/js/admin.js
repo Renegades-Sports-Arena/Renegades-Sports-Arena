@@ -1836,18 +1836,18 @@ window.sendCustomNotification = function (id) {
 function sendNotificationDirect(booking, status) {
   let message = "";
   if (status === "approved") {
-    message = `Dear ${booking.name}, your Free Turf Trial Session at Renegades Sports Arena has been APPROVED!
+    message = `Dear ${booking.name}, your Trial Session at Renegades Sports Arena has been APPROVED!
 
 Date: ${booking.booking_date}
 Time Slot: ${booking.booking_slot}
 
 Please report 10 minutes prior to the session. See you there!`;
   } else if (status === "rejected") {
-    message = `Dear ${booking.name}, we regret to inform you that we are unable to approve your free trial booking for ${booking.booking_date} at ${booking.booking_slot} due to slot occupancy limits.
+    message = `Dear ${booking.name}, we regret to inform you that we are unable to approve your trial booking for ${booking.booking_date} at ${booking.booking_slot} due to slot occupancy limits.
 
 Please reschedule your booking through our website or contact us to arrange another time slot.`;
   } else if (status === "rescheduled") {
-    message = `Dear ${booking.name}, your Free Turf Trial Session at Renegades Sports Arena has been rescheduled.
+    message = `Dear ${booking.name}, your Trial Session at Renegades Sports Arena has been rescheduled.
 
 New Date: ${booking.booking_date}
 New Time Slot: ${booking.booking_slot}
