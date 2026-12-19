@@ -197,7 +197,7 @@ class PushNotificationService {
     if (Notification.permission === "granted") {
       new Notification(title, {
         body: body,
-        icon: "assets/images/logo.png"
+        icon: "assets/images/logo.jpg"
       });
       return true;
     }

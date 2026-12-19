@@ -1,4 +1,4 @@
-const CACHE_NAME = "renegades-arena-20261219r3";
+const CACHE_NAME = "renegades-arena-20261219media1";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -13,7 +13,7 @@ const ASSETS_TO_CACHE = [
   "./assets/js/config.js",
   "./assets/js/supabase.js",
   "./assets/js/queens.js",
-  "./assets/images/logo.png",
+  "./assets/images/logo.jpg",
   "./assets/images/logo_women.png"
 ];
 

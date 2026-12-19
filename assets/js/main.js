@@ -183,10 +183,13 @@ function initHero(data) {
   if (secondaryCta) secondaryCta.textContent = data.secondaryCtaText;
   if (shopCta) shopCta.textContent = data.shopCtaText || "EXPLORE THE SHOP";
 
+  const heroPhoto = document.querySelector(".hero-photo");
+  if (heroPhoto) heroPhoto.src = window.renegadesImageUrl(data.fallbackImageUrl);
+
   // Video loop with image fallback
   if (videoBg) {
     videoBg.src = data.videoUrl;
-    videoBg.poster = data.fallbackImageUrl;
+    videoBg.poster = window.renegadesImageUrl(data.fallbackImageUrl);
     videoBg.load();
   }
 }
@@ -526,7 +529,7 @@ function initProShop(data) {
       const waText = encodeURIComponent(`Hello Renegades Sports Arena, I am interested in purchasing: ${p.name} (Price: ₹${p.price.toLocaleString('en-IN')})`);
       const waUrl = `https://wa.me/919731134665?text=${waText}`;
 
-      const imgUrl = p.image || "assets/images/logo.png";
+      const imgUrl = p.image || "assets/images/logo.jpg";
       const srcUrl = imgUrl.startsWith('data:') ? imgUrl : `${imgUrl}?v=${Date.now()}`;
 
       const buyBtnHtml = isOutOfStock
@@ -712,11 +715,13 @@ function initVisionMission(data) {
 // ==========================================================================
 function initCoaches(data) {
 
-  console.count("initCoaches");
-  console.log("INIT COACHES CALLED");
+
 
   const container = document.getElementById("coachesGrid");
   if (!container) return;
+  const signature = JSON.stringify(data?.list || []);
+  if (container.dataset.coachesSignature === signature) return;
+  container.dataset.coachesSignature = signature;
 
   container.innerHTML = "";
   const list = data?.list || [];
@@ -761,7 +766,7 @@ function initCoaches(data) {
 
     card.innerHTML = `
       <div class="coach-img-container" style="cursor: zoom-in;">
-        <img class="coach-img" src="${c.image || 'assets/images/logo.png'}" alt="${c.name}" loading="lazy">
+        <img class="coach-img" src="${c.image || 'assets/images/logo.jpg'}" alt="${c.name}" loading="lazy">
         <div class="coach-zoom-badge">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
@@ -796,7 +801,7 @@ function initCoaches(data) {
     imgContainer.addEventListener("click", (e) => {
       if (e.target.closest(".coach-social-btn")) return;
       if (window.openGenericLightbox) {
-        window.openGenericLightbox(c.image || 'assets/images/logo.png', `${c.name} - ${c.designation || 'Instructor'}`);
+        window.openGenericLightbox(c.image || 'assets/images/logo.jpg', `${c.name} - ${c.designation || 'Instructor'}`);
       }
     });
 
@@ -866,7 +871,7 @@ function initGallery(data) {
       if (item.type === "video") {
         cell.innerHTML = `
           <div class="gallery-media-wrapper video-wrapper">
-            <video class="gallery-media" src="${item.url}" muted loop playsinline></video>
+            <video class="gallery-media" src="${item.url}" preload="none" poster="assets/images/training_coaching.jpg" muted loop playsinline></video>
             <div class="media-play-icon">▶</div>
           </div>
           <div class="gallery-hover">
@@ -876,7 +881,7 @@ function initGallery(data) {
         `;
         cell.addEventListener("mouseenter", () => {
           const video = cell.querySelector("video");
-          if (video) video.play().catch(e => { });
+          if (video && !video.error) video.play().catch(error => { if (error.name !== "NotAllowedError" && error.name !== "AbortError") console.warn("Gallery playback failed:", error.message); });
         });
         cell.addEventListener("mouseleave", () => {
           const video = cell.querySelector("video");
@@ -2533,7 +2538,7 @@ function initProShopCheckout() {
       });
       if (priceTotal === 0) priceTotal = 12790;
 
-      window.openCheckoutModal("full-kit", "Renegades Cricket Full Kit Package", priceTotal, "assets/images/logo.png");
+      window.openCheckoutModal("full-kit", "Renegades Cricket Full Kit Package", priceTotal, "assets/images/logo.jpg");
     });
   }
 
@@ -2566,7 +2571,7 @@ function initProShopCheckout() {
 
       if (selectedItems.length === 0) return;
 
-      window.openCheckoutModal("custom-kit", `Custom Cricket Kit (${selectedItems.length} items)`, finalSubtotal, "assets/images/logo.png");
+      window.openCheckoutModal("custom-kit", `Custom Cricket Kit (${selectedItems.length} items)`, finalSubtotal, "assets/images/logo.jpg");
     });
   }
 }

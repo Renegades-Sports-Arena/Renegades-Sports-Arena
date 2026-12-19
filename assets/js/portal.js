@@ -2473,7 +2473,7 @@ function openCertificateModal(certId) {
   else if (cert.badge_type === "Elite") badgeEmoji = "💎";
 
   printableArea.innerHTML = `
-    <img src="assets/images/logo.png" alt="RSA Logo" class="cert-logo">
+    <img src="assets/images/logo.jpg" alt="RSA Logo" class="cert-logo">
     <h1 class="cert-main-title">RENEGADES SPORTS ARENA</h1>
     <h3 class="cert-subtitle">Certificate of Athletic Achievement</h3>
     <p class="cert-present">This credential is proudly presented to</p>

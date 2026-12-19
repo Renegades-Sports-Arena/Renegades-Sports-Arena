@@ -277,8 +277,8 @@ const DEFAULT_CONFIG = {
       { id: "thigh-moonwalkr", category: "protection", name: "Moonwalkr Thigh Guards", originalPrice: 1200, price: 900, image: "", badge: "🏏 Academy Exclusive", stock: "in-stock" },
       { id: "bag-sg", category: "bags", name: "SG Premium Backpack", originalPrice: 4350, price: 3260, image: "", badge: "", stock: "in-stock" },
       { id: "bag-nb", category: "bags", name: "New Balance Wheelie Bag", originalPrice: 4350, price: 3260, image: "", badge: "⭐ Coach Recommended", stock: "in-stock" },
-      { id: "merchandise-shirt", category: "merchandise", name: "Official Renegades Training Jersey", originalPrice: 1500, price: 999, image: "assets/images/logo.png", badge: "🏏 Academy Exclusive", stock: "in-stock" },
-      { id: "merchandise-cap", category: "merchandise", name: "Official Renegades Cap", originalPrice: 800, price: 499, image: "assets/images/logo.png", badge: "✨ New Arrival", stock: "in-stock" }
+      { id: "merchandise-shirt", category: "merchandise", name: "Official Renegades Training Jersey", originalPrice: 1500, price: 999, image: "assets/images/logo.jpg", badge: "🏏 Academy Exclusive", stock: "in-stock" },
+      { id: "merchandise-cap", category: "merchandise", name: "Official Renegades Cap", originalPrice: 800, price: 499, image: "assets/images/logo.jpg", badge: "✨ New Arrival", stock: "in-stock" }
     ]
   },
   coaches: {
@@ -353,7 +353,6 @@ const DEFAULT_CONFIG = {
       { category: "players", url: "assets/images/front_foot_drive.jpg", title: "Front Foot Drive Technique", type: "image" },
       { category: "training", url: "assets/images/turf_long_view.jpg", title: "Wide Fielding & Catching Zone", type: "image" },
       { category: "matches", url: "assets/images/turf_empty_pitch.jpg", title: "Astro Turf Pitch Overview", type: "image" },
-      { category: "training", url: "https://assets.mixkit.co/videos/preview/mixkit-cricket-batsman-hitting-a-ball-40294-large.mp4", title: "High Performance Bowling Mechanics", type: "video" },
       { category: "matches", url: "https://www.instagram.com/reel/C7_hUfoSK6Z/", title: "Renegades Arena Match Exposure Highlight", type: "reel" }
     ]
   },
@@ -460,6 +459,16 @@ const DEFAULT_CONFIG = {
 // Expose default config globally for self-healing fallbacks
 window.RENEGADES_DEFAULT_CONFIG = DEFAULT_CONFIG;
 
+// Validate media roles before CMS values reach image/video elements.
+window.renegadesImageUrl = function (value, fallback = "assets/images/training_coaching.jpg") {
+  if (typeof value !== "string" || !value.trim()) return fallback;
+  try {
+    const url = new URL(value, location.href);
+    if (!["http:", "https:"].includes(url.protocol) || /\.(mp4|webm|mov|m4v|m3u8)(?:$|[?#])/i.test(url.href)) return fallback;
+    return url.href;
+  } catch (_) { return fallback; }
+};
+
 function normalizeTrialCopy(value) {
   if (typeof value === "string") return value.replace(/book a free(?: turf)? trial(?: session)?/gi, "Book a Trial").replace(/free(?: turf)? trial/gi, "trial");
   if (Array.isArray(value)) return value.map(normalizeTrialCopy);
@@ -487,6 +496,7 @@ function deepMergeConfig(defaultConfig, loadedConfig) {
     }
   }
   // Normalize legacy promotional copy when local or remote CMS data is loaded.
+  merged.hero.fallbackImageUrl = window.renegadesImageUrl(merged.hero.fallbackImageUrl);
   return normalizeTrialCopy(merged);
 }
 
@@ -599,7 +609,7 @@ window.addEventListener("error", function (e) {
     if (!target.dataset.fallbackApplied) {
       target.dataset.fallbackApplied = "true";
       const isQueens = document.body.classList.contains("queens-theme") || window.location.pathname.includes("queens.html");
-      target.src = isQueens ? "assets/images/logo_women.png" : "assets/images/logo.png";
+      target.src = isQueens ? "assets/images/logo_women.png" : "assets/images/logo.jpg";
       console.warn("Image load failed, using logo fallback:", target.src);
     }
   } else if (target.tagName === "VIDEO") {

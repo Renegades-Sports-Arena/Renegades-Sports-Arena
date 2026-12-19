@@ -846,7 +846,7 @@ document.getElementById("addShopProductBtn").addEventListener("click", () => {
     name: "New Product",
     originalPrice: 1000,
     price: 800,
-    image: "assets/images/logo.png",
+    image: "assets/images/logo.jpg",
     badge: "",
     stock: "in-stock"
   });
@@ -1095,6 +1095,15 @@ function gatherFormData() {
     announcementBgColor: document.getElementById("input-general-announcement-bg").value.trim(),
     announcementLink: document.getElementById("input-general-announcement-link").value.trim()
   };
+
+  // An MP4 cannot be used as an image poster. Reject before saving CMS data.
+  const posterInput = document.getElementById("input-hero-fallback");
+  if (posterInput.value.trim() && window.renegadesImageUrl(posterInput.value.trim(), "") === "") {
+    posterInput.setCustomValidity("Choose an image URL for the poster, not a video URL.");
+    posterInput.reportValidity();
+    posterInput.addEventListener("input", () => posterInput.setCustomValidity(""), { once: true });
+    return;
+  }
 
   // 2. Hero Config
   const hero = {
