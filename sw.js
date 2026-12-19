@@ -1,4 +1,4 @@
-const CACHE_NAME = "renegades-arena-v1";
+const CACHE_NAME = "renegades-arena-20261219r2";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -47,7 +47,7 @@ self.addEventListener("activate", event => {
 
 // Fetch Event - Cache First with Network Fallback
 self.addEventListener("fetch", event => {
-  if (!event.request.url.startsWith("http")) return;
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
 
   // Avoid caching Supabase API requests
   if (event.request.url.includes("supabase.co")) {
@@ -61,7 +61,7 @@ self.addEventListener("fetch", event => {
           // Serve from cache, then query network in background to update cache
           fetch(event.request).then(networkResponse => {
             if (networkResponse && networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then(cache => cache.put(event.request, networkResponse));
+              caches.open(CACHE_NAME).then(cache => cache.put(event.request, networkResponse.clone()));
             }
           }).catch(() => {});
           return cachedResponse;

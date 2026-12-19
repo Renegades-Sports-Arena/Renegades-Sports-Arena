@@ -460,9 +460,16 @@ const DEFAULT_CONFIG = {
 // Expose default config globally for self-healing fallbacks
 window.RENEGADES_DEFAULT_CONFIG = DEFAULT_CONFIG;
 
+function normalizeTrialCopy(value) {
+  if (typeof value === "string") return value.replace(/book a free(?: turf)? trial(?: session)?/gi, "Book a Trial").replace(/free(?: turf)? trial/gi, "trial");
+  if (Array.isArray(value)) return value.map(normalizeTrialCopy);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).filter(([key]) => !["__proto__", "constructor", "prototype"].includes(key)).map(([key, item]) => [key, normalizeTrialCopy(item)]));
+  return value;
+}
+
 // Deep merge loaded configuration with DEFAULT_CONFIG
 function deepMergeConfig(defaultConfig, loadedConfig) {
-  if (!loadedConfig) return { ...defaultConfig };
+  if (!loadedConfig) return normalizeTrialCopy({ ...defaultConfig });
 
   const merged = { ...defaultConfig };
 
@@ -479,12 +486,15 @@ function deepMergeConfig(defaultConfig, loadedConfig) {
       }
     }
   }
-  return merged;
+  // Normalize legacy promotional copy when local or remote CMS data is loaded.
+  return normalizeTrialCopy(merged);
 }
 
 // Retrieve configuration from local storage if edited in admin, otherwise default
 const configSource = localStorage.getItem("renegades_config");
-let loadedConfig = configSource ? JSON.parse(configSource) : DEFAULT_CONFIG;
+let loadedConfig = DEFAULT_CONFIG;
+try { if (configSource) loadedConfig = JSON.parse(configSource); }
+catch (error) { console.error("Invalid local CMS configuration:", error); }
 window.RENEGADES_CONFIG = deepMergeConfig(DEFAULT_CONFIG, loadedConfig);
 
 // Expose getHallOfFameData following priority chain CMS -> Supabase -> Fallback

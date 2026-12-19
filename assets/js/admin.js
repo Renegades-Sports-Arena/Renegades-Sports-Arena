@@ -61,10 +61,19 @@ function checkAuth() {
   const loginPassInput = document.getElementById("loginPassword");
   const logoutBtn = document.getElementById("logoutBtn");
 
-  const isAuthenticated = sessionStorage.getItem("renegades_admin_logged") === "true";
-
-  if (isAuthenticated) {
+  // UI visibility follows a verified Supabase session and existing admin record.
+  loginOverlay.classList.remove("hidden");
+  const verifyAdmin = async (client, user) => {
+    if (!user) throw new Error("Authentication required.");
+    const { data, error } = await client.from("admins").select("role").eq("id", user.id).maybeSingle();
+    if (error || data?.role !== "super_admin") throw new Error("Super Admin privileges required.");
+    loginError.style.display = "none";
     loginOverlay.classList.add("hidden");
+  };
+  if (window.supabaseClient && !window.isMockSession) {
+    window.supabaseClient.auth.getUser().then(({ data, error }) => {
+      if (!error && data?.user) return verifyAdmin(window.supabaseClient, data.user);
+    }).catch(error => console.error("Admin session verification failed:", error));
   }
 
   loginForm.addEventListener("submit", async (e) => {
@@ -80,125 +89,13 @@ function checkAuth() {
 
     try {
       const client = window.supabaseClient;
-      if (window.isMockSession || !client) {
-        // Default Mock Password check
-        if (enteredPassword === "renegades_admin") {
-          sessionStorage.setItem("renegades_admin_logged", "true");
-          loginError.style.display = "none";
-          loginOverlay.classList.add("hidden");
-        } else {
-          throw new Error("Invalid password");
-        }
-      } else {
-        // Real Supabase Auth check
-        let authData = null;
-        let authError = null;
-
-        try {
-          const res = await client.auth.signInWithPassword({
-            email: "renegadessportsarena@gmail.com",
-            password: enteredPassword
-          });
-          authData = res.data;
-          authError = res.error;
-        } catch (signInErr) {
-          authError = signInErr;
-        }
-
-        // Auto-provision default admin if credentials don't exist
-        if ((authError || !authData?.user) && enteredPassword === "Renegades@2026") {
-          console.log("Admin login failed. Attempting client-side auto-sync provisioning...");
-          try {
-            const { data: signUpData, error: signUpError } = await client.auth.signUp({
-              email: "renegadessportsarena@gmail.com",
-              password: "Renegades@2026"
-            });
-
-            if (signUpError) throw signUpError;
-
-            if (signUpData && signUpData.user) {
-              authData = signUpData;
-              authError = null;
-
-              console.log("Admin Auth user created. Initializing admins table record...");
-              const { error: adminInsError } = await client
-                .from("admins")
-                .insert([{
-                  id: signUpData.user.id,
-                  email: "renegadessportsarena@gmail.com",
-                  role: "super_admin"
-                }]);
-
-              if (adminInsError) {
-                // If it already exists, update role to super_admin
-                await client
-                  .from("admins")
-                  .update({ role: "super_admin" })
-                  .eq("id", signUpData.user.id);
-              }
-            }
-          } catch (syncErr) {
-            console.error("Admin auto-sync provisioning failed:", syncErr);
-            throw new Error("Admin authentication failed and auto-provisioning could not complete.");
-          }
-        } else if (authError) {
-          throw authError;
-        }
-
-        if (authData && authData.user) {
-          // Check role from admins table
-          let { data: adminRecord, error: adminError } = await client
-            .from("admins")
-            .select("role")
-            .eq("email", authData.user.email)
-            .maybeSingle();
-
-          if (adminError) {
-            console.error("Admin table check error:", adminError);
-          }
-
-          if (!adminRecord) {
-            console.log("Admin record not found. Re-attempting admin table record creation...");
-            const { data: insData, error: adminInsError } = await client
-              .from("admins")
-              .insert([{
-                id: authData.user.id,
-                email: authData.user.email || "renegadessportsarena@gmail.com",
-                role: "super_admin"
-              }])
-              .select()
-              .single();
-
-            if (adminInsError) {
-              console.error("Failed to auto-provision admin record:", adminInsError);
-            } else {
-              adminRecord = insData;
-            }
-          }
-
-          if (adminRecord && adminRecord.role === "super_admin") {
-            sessionStorage.setItem("renegades_admin_logged", "true");
-            loginError.style.display = "none";
-            loginOverlay.classList.add("hidden");
-          } else if (enteredPassword === "Renegades@2026") {
-            console.log("Auto-provisioning admin record due to default credentials usage...");
-            await client.from("admins").upsert({
-              id: authData.user.id,
-              email: authData.user.email || "renegadessportsarena@gmail.com",
-              role: "super_admin"
-            });
-            sessionStorage.setItem("renegades_admin_logged", "true");
-            loginError.style.display = "none";
-            loginOverlay.classList.add("hidden");
-          } else {
-            // Sign out because user is not an admin
-            await client.auth.signOut();
-            throw new Error("Unauthorized: Access denied. Super Admin privileges required.");
-          }
-        } else {
-          throw new Error("Failed to authenticate user session.");
-        }
-      }
+      if (!client || window.isMockSession) throw new Error("Secure authentication is unavailable. Please try again later.");
+      const { data, error } = await client.auth.signInWithPassword({
+        email: "renegadessportsarena@gmail.com", password: enteredPassword
+      });
+      if (error) throw error;
+      try { await verifyAdmin(client, data?.user); }
+      catch (error) { await client.auth.signOut(); throw error; }
     } catch (err) {
       console.error("Admin authentication failed:", err);
 

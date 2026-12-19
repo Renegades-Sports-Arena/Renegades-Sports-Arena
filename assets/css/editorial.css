@@ -69,3 +69,44 @@ input,textarea,select { color:var(--text-primary); background:var(--bg-secondary
  .header .logo-text { font-size:.85rem; white-space:normal; }
  .content-disclosure { margin:12px 6%; }
 }
+/* Mobile repair: the legacy viewport-sized polygon overlapped adjacent sections. */
+#hall-of-fame.diagonal-split { clip-path:none; margin:0; padding:56px 0; z-index:auto; border-top:1px solid var(--glass-border); }
+section { scroll-margin-top:110px; }
+.hero > *, .container > *, .queens-about-grid > * { min-width:0; }
+img { max-width:100%; }
+@media(max-width:768px) {
+ .container { width:90%; padding-left:0; padding-right:0; }
+ .header .header-container { width:92%; gap:12px; }
+ .header .logo-text { max-width:200px; }
+ .hero { min-height:0; padding-top:135px; }
+ .hero-photo { height:auto; aspect-ratio:4/3; }
+ .hero-title { overflow-wrap:anywhere; }
+ .hero-btn-container { width:100%; }
+ .hero-btn-container .btn { white-space:normal; padding:12px 14px; }
+ .facilities-grid,.coaches-grid,.gallery-grid,.footer-top,.contact-grid,.stats-grid { grid-template-columns:minmax(0,1fr); }
+ .spotlight-grid { grid-template-columns:minmax(0,1fr); }
+ .program-card,.coach-card,.facility-card { min-width:0; }
+ .facility-card { height:auto; }
+ .facility-card img { height:230px; object-fit:cover; }
+ .gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .filter-controls { flex-wrap:wrap; gap:8px; }
+ .filter-btn { padding:9px 12px; font-size:.75rem; }
+ .sticky-social-bar { display:none; }
+ .whatsapp-widget { right:14px; bottom:70px; }
+ .theme-toggle { right:12px; bottom:14px; }
+ .footer-top { gap:28px; }
+ .footer-bottom { flex-wrap:wrap; gap:12px; }
+ .footer-contact-item { overflow-wrap:anywhere; }
+ .announcement-text { font-size:.7rem; }
+ .announcement-container { gap:8px; padding:8px 0; }
+ .announcement-link { white-space:nowrap; font-size:.65rem; }
+ .nav-mobile-active .header .nav { top:110px; }
+}
+/* Let announcement height participate in layout instead of covering the header. */
+.announcement-banner { position:relative; }
+.header,body.has-announcement .header { position:sticky; top:0; }
+.hero { padding-top:64px; }
+.queens-hero { padding-top:64px; }
+@media(max-width:768px) { .hero,.queens-hero { padding-top:36px; } }
+.hero-title { overflow:visible; height:auto; }
+@media(max-width:768px) { .hero-title { font-size:clamp(1.8rem,8vw,2.5rem); line-height:1.2; } .sticky-social-bar { display:none !important; } #whatsappWidget { bottom:76px; right:14px; } }
