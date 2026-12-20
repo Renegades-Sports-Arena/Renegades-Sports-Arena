@@ -496,6 +496,11 @@ function deepMergeConfig(defaultConfig, loadedConfig) {
     }
   }
   // Normalize legacy promotional copy when local or remote CMS data is loaded.
+  const academyVideo = "https://xucrozyigmtkmabvfeba.supabase.co/storage/v1/object/public/media/1797691098676_m25oa.mp4";
+  const unavailableSample = "https://assets.mixkit.co/videos/preview/mixkit-cricket-batsman-hitting-a-ball-40294-large.mp4";
+  if (merged.hero.videoUrl === unavailableSample) merged.hero.videoUrl = academyVideo;
+  merged.gallery.list = merged.gallery.list.map(item => item.url === unavailableSample
+    ? { ...item, url: academyVideo, title: "Academy training", type: "video" } : item);
   merged.hero.fallbackImageUrl = window.renegadesImageUrl(merged.hero.fallbackImageUrl);
   return normalizeTrialCopy(merged);
 }

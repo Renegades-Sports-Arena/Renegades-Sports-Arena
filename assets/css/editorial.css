@@ -110,3 +110,32 @@ img { max-width:100%; }
 @media(max-width:768px) { .hero,.queens-hero { padding-top:36px; } }
 .hero-title { overflow:visible; height:auto; }
 @media(max-width:768px) { .hero-title { font-size:clamp(1.8rem,8vw,2.5rem); line-height:1.2; } .sticky-social-bar { display:none !important; } #whatsappWidget { bottom:76px; right:14px; } }
+/* Keep kit prices and savings readable without hiding overflow. */
+.exclusive-benefits-banner,.full-kit-promo-card,.full-kit-pricing,.kit-builder-card,.kit-builder-summary,.discount-item { background:var(--bg-secondary); color:var(--text-primary); border-color:var(--glass-border); min-width:0; box-shadow:none; animation:none; }
+.benefits-split,.kit-builder-split { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+.discount-item { gap:16px; flex-wrap:wrap; transform:none !important; }
+.discount-item .item-name { flex:1 1 180px; min-width:0; overflow-wrap:anywhere; }
+.price-flow { flex-wrap:wrap; gap:8px; min-width:0; }
+.save-badge,.savings-highlight { color:var(--text-primary); background:var(--bg-tertiary); }
+.glowing-price { font-size:clamp(1.5rem,5vw,2.2rem); text-shadow:none; }
+.full-kit-pricing > div { display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:6px 12px; }
+.kit-select { width:100%; min-width:0; color:var(--text-primary); background:var(--bg-primary); border-color:var(--glass-border); }
+.kit-label,.kit-summary-row,.final-price-row,.benefits-banner-header h2,.kit-builder-header h3 { color:var(--text-primary); }
+.promo-badge,.benefits-badge,.kit-badge { background:var(--bg-tertiary); color:var(--text-primary); }
+.whatsapp-btn { background:#25d366 !important; width:52px; height:52px; display:grid; place-items:center; box-shadow:none; }
+.whatsapp-btn svg { width:30px; height:30px; fill:#fff; }
+[data-theme="dark"] .shop-card,[data-theme="dark"] .shop-info,[data-theme="dark"] .kit-summary-box { background:var(--bg-secondary); color:var(--text-primary); border-color:var(--glass-border); }
+@media(max-width:768px) {
+ .benefits-split,.kit-builder-split { grid-template-columns:minmax(0,1fr); gap:24px; }
+ .exclusive-benefits-banner,.kit-builder-card { padding:20px 14px; }
+ .full-kit-promo-card { padding:24px 14px; }
+ .full-kit-pricing { padding:16px 10px; }
+ .discount-item { padding:16px 12px; align-items:flex-start; }
+ .price-flow { flex:1 1 100%; }
+ .full-kit-promo-card h3 { font-size:1.35rem; }
+ .btn-order-full-kit { width:100%; white-space:normal; }
+ .kit-builder-summary { padding:20px 12px; }
+ body { padding-bottom:76px; }
+ #whatsappWidget { position:static; display:flex; justify-content:flex-end; margin:16px 5%; }
+ .whatsapp-tooltip { display:none; }
+}

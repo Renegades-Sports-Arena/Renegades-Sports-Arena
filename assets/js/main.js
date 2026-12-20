@@ -2085,7 +2085,7 @@ function initHallOfFame(data) {
           <span class="card-badge ${badgeClass}">${player.badge || "PROSPECT"}</span>
           ${player.scholarship ? `<span class="card-scholarship">${player.scholarship}</span>` : ""}
         </div>
-        <img class="card-player-img" src="${player.image || "https://images.unsplash.com/photo-1540747737956-37872404a82f?auto=format&fit=crop&w=500&q=80"}" alt="${player.name}" style="cursor: zoom-in;" onclick="window.openGenericLightbox('${player.image}', '${player.name} - ${player.role}')">
+        <img class="card-player-img" src="${player.image || "assets/images/logo.jpg"}" alt="${player.name}" style="cursor: zoom-in;" onclick="window.openGenericLightbox('${player.image}', '${player.name} - ${player.role}')">
         <div class="card-info">
           <h3 class="card-name">${player.name}</h3>
           <span class="card-role">${player.role}</span>
