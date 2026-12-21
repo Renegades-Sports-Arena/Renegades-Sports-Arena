@@ -26,8 +26,8 @@
   <link rel="sitemap" type="application/xml" title="Sitemap" href="sitemap.xml">
 
   <!-- Style Sheets -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261219shop1">
-  <link rel="stylesheet" href="assets/css/mlb_tournaments.css?v=20261219shop1">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261219academy2">
+  <link rel="stylesheet" href="assets/css/mlb_tournaments.css?v=20261219academy2">
 
   <!-- Favicon Mock -->
   <link rel="icon" type="image/png" href="assets/images/logo.jpg">
@@ -75,9 +75,10 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/editorial.css?v=20261219shop1">
-  <script src="assets/js/theme.js?v=20261219shop1"></script>
-<script src="assets/js/editorial.js?v=20261219shop1" defer></script>
+  <link rel="stylesheet" href="assets/css/editorial.css?v=20261219academy2">
+  <script src="assets/js/theme.js?v=20261219academy2"></script>
+<script src="assets/js/editorial.js?v=20261219academy2" defer></script>
+  <link rel="stylesheet" href="assets/css/academy.css?v=20261219academy2">
 </head>
 
 <body>
@@ -875,18 +876,18 @@
 
         <div style="display: flex; gap: 1rem;">
           <button type="button" class="btn btn-outline-orange" id="btnBackToCheckoutForm" style="flex: 1;">BACK</button>
-          <button type="button" class="btn btn-primary" id="btnSimulateCheckoutPayment" style="flex: 2;">CONFIRM MOCK PAYMENT</button>
+          <button type="button" class="btn btn-primary" id="btnSimulateCheckoutPayment" style="flex: 2;">VIEW ORDER</button>
         </div>
       </div>
 
       <div id="checkoutStep-3" style="display:none; text-align: center;">
-        <h3 class="registration-step-title" style="color: #10B981;">✓ ORDER PLACED SUCCESSFULLY!</h3>
-        <p style="color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1.5rem;">Your order has been recorded and is currently processing. An invoice will be sent to your email address shortly.</p>
+        <h3 class="registration-step-title" style="color: #10B981;">✓ ORDER RECEIVED</h3>
+        <p style="color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1.5rem;">Payment is pending academy verification. Keep your order reference and UPI receipt.</p>
         
         <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border); border-radius: 8px; padding: 1.5rem; text-align: left; margin-bottom: 2rem;">
           <div style="margin-bottom: 0.75rem;"><strong style="color: var(--text-secondary);">Order Reference:</strong> <span id="checkoutConfirmOrderId" style="font-family: monospace; color: #fff;">RSA-XXXXXX</span></div>
           <div style="margin-bottom: 0.75rem;"><strong style="color: var(--text-secondary);">Product Purchased:</strong> <span id="checkoutConfirmProductName" style="color: #fff;">Product Name</span></div>
-          <div style="margin-bottom: 0.75rem;"><strong style="color: var(--text-secondary);">Total Paid:</strong> <span id="checkoutConfirmTotalPaid" style="color: var(--accent-primary); font-weight: 700;">₹0</span></div>
+          <div style="margin-bottom: 0.75rem;"><strong style="color: var(--text-secondary);">Order total:</strong> <span id="checkoutConfirmTotalPaid" style="color: var(--accent-primary); font-weight: 700;">₹0</span></div>
         </div>
 
         <button type="button" class="btn btn-outline-orange" id="btnFinishCheckout" style="width: 100%;">DONE</button>
@@ -909,7 +910,7 @@
 
       <!-- Video / Cinematic Background Visual Placeholder block -->
       <div class="future-arena-hero-card reveal-element"
-        style="margin-bottom: 3rem; background-image: linear-gradient(180deg, rgba(10, 10, 10, 0.85) 0%, rgba(10, 10, 10, 0.7) 100%), url('https://images.unsplash.com/photo-1540747737956-37872404471d?auto=format&fit=crop&w=1200&q=80');">
+        style="margin-bottom: 3rem; background-image: linear-gradient(180deg, rgba(10, 10, 10, 0.85) 0%, rgba(10, 10, 10, 0.7) 100%), url('assets/images/cricket_ground_backdrop.jpg');">
         <span class="arena-badge">LIVE CHAMPIONSHIPS</span>
         <h3
           style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">
@@ -1101,17 +1102,15 @@
 
         <div style="display: flex; gap: 1rem;">
           <button type="button" class="btn btn-outline-orange" id="btnBackToForm" style="flex: 1;">BACK</button>
-          <button type="button" class="btn btn-primary" id="btnSimulatePayment" style="flex: 2;">CONFIRM MOCK
-            PAYMENT</button>
+          <button type="button" class="btn btn-primary" id="btnSimulatePayment" style="flex: 2;">SUBMIT REGISTRATION</button>
         </div>
       </div>
 
       <!-- Step 3: QR Pass Generation -->
       <div class="registration-step" id="regStep-3">
-        <h3 class="registration-step-title" style="text-align: center; color: var(--color-grass);">✓ REGISTRATION
-          CONFIRMED!</h3>
+        <h3 class="registration-step-title" style="text-align: center; color: var(--color-grass);">✓ REGISTRATION RECEIVED</h3>
         <p style="text-align: center; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">Your
-          registration passcode has been generated. Show this pass on-ground for verification.</p>
+          registration is pending payment verification. Keep this reference and your receipt.</p>
 
         <!-- Ticket Box -->
         <div class="ticket-pass" id="ticketPassBox">
@@ -1536,16 +1535,16 @@
   </footer>
 
   <!-- Dynamic Javascript Config and Core script -->
-  <script src="assets/js/env.js?v=20261219shop1"></script>
+  <script src="assets/js/env.js?v=20261219academy2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/supabase.js?v=20261219shop1"></script>
-  <script src="assets/js/email.js?v=20261219shop1"></script>
-  <script src="assets/js/notifications_services.js?v=20261219shop1"></script>
-  <script src="assets/js/config.js?v=20261219shop1"></script>
-  <script src="assets/js/audio_manager.js?v=20261219shop1"></script>
-  <script src="assets/js/main.js?v=20261219shop1"></script>
+  <script src="assets/js/supabase.js?v=20261219academy2"></script>
+  <script src="assets/js/email.js?v=20261219academy2"></script>
+  <script src="assets/js/notifications_services.js?v=20261219academy2"></script>
+  <script src="assets/js/config.js?v=20261219academy2"></script>
+  <script src="assets/js/audio_manager.js?v=20261219academy2"></script>
+  <script src="assets/js/main.js?v=20261219academy2"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="assets/js/mlb_tournaments.js?v=20261219shop1"></script>
+  <script src="assets/js/mlb_tournaments.js?v=20261219academy2"></script>
 
 </body>
 

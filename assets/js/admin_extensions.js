@@ -3,7 +3,7 @@
    Logic for MLB Programs, Tournaments, Team Rosters, Bracket Scheduling, Live Match Scoring, and Payments.
    ========================================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("academy-admin-ready", () => {
   // Wait for Supabase to connect and initialize database loading
   initAdminExtensions();
 });
@@ -915,19 +915,19 @@ function initRegistrationsCMS() {
       filtered.forEach(r => {
         const tr = document.createElement("tr");
         const typeText = r.registration_type === 'team' ? "🏆 Team Entry" : "👤 Individual";
-        const contactHtml = `Email: ${r.contact_email}<br>WA: ${r.contact_phone}`;
+        const contactHtml = `Email: ${portalText(r.contact_email)}<br>WA: ${portalText(r.contact_phone)}`;
         const paymentBadge = `<span class="badge-status ${r.payment_status}">${r.payment_status}</span>`;
 
         tr.innerHTML = `
-          <td><strong>${r.registrant_name}</strong></td>
+          <td><strong>${portalText(r.registrant_name)}</strong></td>
           <td>${typeText}</td>
           <td><span style="font-size:0.8rem; line-height:1.2;">${contactHtml}</span></td>
-          <td>${r.age_category}</td>
-          <td><code style="color:var(--accent-primary);">${r.qr_pass_code}</code></td>
+          <td>${portalText(r.age_category)}</td>
+          <td><code style="color:var(--accent-primary);">${portalText(r.qr_pass_code)}</code></td>
           <td>${paymentBadge}</td>
           <td>
             <button type="button" class="btn-save-master" style="padding:0.4rem; font-size:0.75rem;" onclick="toggleRegPayment('${r.id}', '${r.payment_status}')">Toggle Payment</button>
-            <button type="button" class="btn-save-master" style="padding:0.4rem; font-size:0.75rem; background:#3B82F6;" onclick="triggerMockNotifyEmail('${r.registrant_name}', '${r.contact_email}')">Notify</button>
+            <button type="button" class="btn-save-master" style="padding:0.4rem; font-size:0.75rem; background:#3B82F6;" onclick="notifyRegistration('${r.id}',this)">Notify</button>
             <button type="button" class="btn-save-master" style="padding:0.4rem; font-size:0.75rem; background:#EF4444; box-shadow:none;" onclick="deleteRegistration('${r.id}')">Delete</button>
           </td>
         `;
@@ -974,9 +974,20 @@ function initRegistrationsCMS() {
     }
   };
 
-  // Mock notify trigger
-  window.triggerMockNotifyEmail = (name, email) => {
-    alert(`MOCK NOTIFICATION: Automated Confirmation QR Pass ticket has been dispatched successfully to: ${name} (${email})!`);
+  window.notifyRegistration = async (id,button) => {
+    const row=tournamentRegistrations.find(item=>String(item.id)===id);
+    if(!row?.contact_email) return alert('No recipient email available.');
+    if(!confirm('Queue a registration status email for '+row.contact_email+'?')) return;
+    button.disabled=true;
+    try{
+      await resultOf(window.supabaseClient.from('email_queue').insert({
+        recipient_email:row.contact_email,template_name:'tournament_registration',
+        subject:'Tournament registration update',
+        variables:{name:row.registrant_name,passCode:row.qr_pass_code,status:row.payment_status}
+      }));
+      alert('Email queued. Delivery has not been confirmed.');
+    }catch(err){alert(err.message);}
+    finally{button.disabled=false;}
   };
 
   // CSV Exporter
@@ -1756,30 +1767,8 @@ async function initMediaManagerCMS() {
     tbody.innerHTML = "";
     try {
       const client = window.supabaseClient;
-      if (!client || window.isMockSession) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-grey);">Supabase Storage is not connected (Mock Session). Upload files below to simulate.</td></tr>`;
-        
-        // Show mock assets if any
-        const mockFiles = JSON.parse(localStorage.getItem("rsa_mock_media") || "[]");
-        if (mockFiles.length > 0) {
-          mockFiles.forEach((file, idx) => {
-            const tr = document.createElement("tr");
-            const preview = file.type.startsWith("image") 
-              ? `<img src="${file.url}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;">`
-              : `🎵`;
-
-            tr.innerHTML = `
-              <td>${preview}</td>
-              <td><strong>${file.name}</strong></td>
-              <td>${file.type}</td>
-              <td><input type="text" readonly value="${file.url}" class="form-input" style="font-size:0.75rem; padding:0.25rem;" onclick="this.select()"></td>
-              <td>
-                <button type="button" class="btn-save-master" style="padding:0.4rem 0.6rem; font-size:0.75rem; background:#EF4444; box-shadow:none;" onclick="deleteMockMedia(${idx})">Delete</button>
-              </td>
-            `;
-            tbody.appendChild(tr);
-          });
-        }
+      if (!client) {
+        tbody.textContent='Storage unavailable. Check your connection.';
         return;
       }
 
@@ -1841,26 +1830,10 @@ async function initMediaManagerCMS() {
     uploadBtn.textContent = "Uploading...";
 
     const client = window.supabaseClient;
-    if (!client || window.isMockSession) {
-      // Simulate file upload as base64
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const base64 = e.target.result;
-        const mockFiles = JSON.parse(localStorage.getItem("rsa_mock_media") || "[]");
-        mockFiles.push({
-          name: file.name,
-          type: file.type,
-          url: base64
-        });
-        localStorage.setItem("rsa_mock_media", JSON.stringify(mockFiles));
-        uploadBtn.disabled = false;
-        uploadBtn.textContent = "Upload File";
-        fileInput.value = "";
-        alert("Mock upload complete!");
-        renderLibrary();
-      };
-      reader.readAsDataURL(file);
-      return;
+    if (!client) {
+      uploadBtn.disabled=false;
+      uploadBtn.textContent='Upload File';
+      return alert('Storage unavailable. No file was uploaded.');
     }
 
     try {
@@ -1905,13 +1878,7 @@ async function initMediaManagerCMS() {
     }
   };
 
-  window.deleteMockMedia = (idx) => {
-    if (!confirm("Delete mock media file?")) return;
-    const mockFiles = JSON.parse(localStorage.getItem("rsa_mock_media") || "[]");
-    mockFiles.splice(idx, 1);
-    localStorage.setItem("rsa_mock_media", JSON.stringify(mockFiles));
-    renderLibrary();
-  };
+
 
   renderLibrary();
 }

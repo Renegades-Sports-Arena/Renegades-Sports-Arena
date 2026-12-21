@@ -2,13 +2,16 @@
 <html lang="en">
 
 <head>
+  <script src="assets/js/theme.js?v=20261219academy2"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Renegades Sports Arena | Control Dashboard</title>
 
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261219shop1">
-  <link rel="stylesheet" href="assets/css/admin_extensions.css?v=20261219shop1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261219academy2">
+  <link rel="stylesheet" href="assets/css/admin_extensions.css?v=20261219academy2">
   <link rel="icon" type="image/png" href="assets/images/logo.jpg">
+  <script src="assets/js/academy.js?v=20261219academy2"></script>
+  <link rel="stylesheet" href="assets/css/academy.css?v=20261219academy2">
 </head>
 
 <body>
@@ -22,7 +25,10 @@
       <h1>Renegades Arena</h1>
       <p>Control Dashboard Access</p>
 
-      <form id="loginForm" novalidate>
+      <form id="loginForm">
+        <label for="loginEmail">Administrator email</label>
+        <input type="email" id="loginEmail" class="login-input" autocomplete="username" required>
+        <label for="loginPassword">Password</label>
         <input type="password" id="loginPassword" class="login-input" placeholder="••••••••"
           autocomplete="current-password" required>
         <button type="submit" class="login-btn">Log In</button>
@@ -34,7 +40,7 @@
   <!-- ==========================================================================
        2. MAIN DASHBOARD CONTAINER
        ========================================================================== -->
-  <div class="dashboard-container" id="dashboardPanel">
+  <div class="dashboard-container" id="dashboardPanel" inert>
 
     <!-- Sidebar navigation -->
     <aside class="sidebar">
@@ -66,7 +72,9 @@
           Scoring</button>
         <button class="menu-item" data-target-tab="registrations-cms-tab" style="color: var(--accent);">👥
           Registrations</button>
-        <button class="menu-item" data-target-tab="notifications-tab" style="color: #ffc107;">🔔 Notification
+        <button class="menu-item" data-target-tab="audit-tab">Fees and payment history</button>
+        <button class="menu-item" data-target-tab="relationships-tab">Player assignments</button>
+        <button class="menu-item" data-target-tab="notifications-tab"  style="color: #ffc107;">🔔 Notification
           Center</button>
         <button class="menu-item" data-target-tab="coupons-tab" style="color: #FFB300;">🎫 Coupon Codes</button>
         <button class="menu-item" data-target-tab="hall-of-fame-tab" style="color: #FFD700;">🏆 Hall of Fame</button>
@@ -961,6 +969,24 @@
         </section>
 
         <!-- Extended Tab: Notification Center -->
+        <section class="tab-panel" id="audit-tab">
+          <h2>Fee history</h2>
+          <label for="auditPlayer">Player</label>
+          <select class="form-input" id="auditPlayer"></select>
+          <div id="feeAudit" aria-live="polite"></div>
+        </section>
+        <section class="tab-panel" id="relationships-tab">
+          <h2>Player assignments</h2>
+          <form id="academyLinks">
+            <fieldset>
+              <label>Parent or coach<select name="member" required></select></label>
+              <label>Player<select name="student" required></select></label>
+              <button class="btn" value="link">Link player</button>
+              <button class="btn" value="unlink">Unlink player</button>
+            </fieldset>
+            <output aria-live="polite"></output>
+          </form>
+        </section>
         <section class="tab-panel" id="notifications-tab">
           <div class="form-section-card">
             <h3 style="color:var(--accent);">Compose & Dispatch Notification</h3>
@@ -1475,15 +1501,15 @@
   <!-- Success indicator banner -->
   <div class="save-success-notification" id="successBanner" role="alert">Changes Saved to Browser Storage!</div>
 
-  <script src="assets/js/env.js?v=20261219shop1"></script>
+  <script src="assets/js/env.js?v=20261219academy2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/supabase.js?v=20261219shop1"></script>
-  <script src="assets/js/config.js?v=20261219shop1"></script>
-  <script src="assets/js/email.js?v=20261219shop1"></script>
-  <script src="assets/js/notifications_services.js?v=20261219shop1"></script>
-  <script src="assets/js/audio_manager.js?v=20261219shop1"></script>
-  <script src="assets/js/admin.js?v=20261219shop1"></script>
-  <script src="assets/js/admin_extensions.js?v=20261219shop1"></script>
+  <script src="assets/js/supabase.js?v=20261219academy2"></script>
+  <script src="assets/js/config.js?v=20261219academy2"></script>
+  <script src="assets/js/email.js?v=20261219academy2"></script>
+  <script src="assets/js/notifications_services.js?v=20261219academy2"></script>
+  <script src="assets/js/audio_manager.js?v=20261219academy2"></script>
+  <script src="assets/js/admin.js?v=20261219academy2"></script>
+  <script src="assets/js/admin_extensions.js?v=20261219academy2"></script>
 
 </body>
 

@@ -2327,46 +2327,25 @@ function initProShopCheckout() {
     const qrContainer = document.getElementById("checkoutQrContainer");
     qrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiLink)}" alt="Scan to Pay">`;
 
-    if (window.supabaseClient && !window.isMockSession) {
-      try {
-        const { data: paymentData, error: paymentError } = await window.supabaseClient
-          .from("payments")
-          .insert([{
-            razorpay_order_id: 'order_' + Math.random().toString(36).substr(2, 9),
-            amount: finalAmount,
-            status: 'created',
-            payment_type: 'shop_purchase',
-            receipt_number: orderId
-          }])
-          .select()
-          .single();
-
-        if (paymentError) throw paymentError;
-
-        selectedProductForCheckout.paymentDbId = paymentData.id;
-
-        await window.supabaseClient.from("payment_logs").insert([{
-          payment_id: paymentData.id,
-          event: 'order_created',
-          payload: { order_id: orderId, name, email, phone, product: selectedProductForCheckout }
-        }]);
-
-        await window.supabaseClient.from("shop_orders").insert([{
-          total_amount: finalAmount,
-          status: 'pending_payment',
-          items: [{
-            product_id: selectedProductForCheckout.id,
-            product_name: selectedProductForCheckout.name,
-            price: selectedProductForCheckout.price,
-            quantity: 1
-          }],
-          payment_id: paymentData.id
-        }]);
-
-      } catch (err) {
-        console.error("Failed to create initial database records:", err);
-      }
-    }
+    const submit=checkoutForm.querySelector('button[type="submit"]');
+    if(submit.disabled) return;
+    submit.disabled=true;
+    try {
+      const product=selectedProductForCheckout;
+      const {error}=await window.supabaseClient.from('shop_orders').insert({
+        customer_name:name,customer_email:email,customer_phone:phone,
+        product_name:product.name,quantity:1,total_amount:finalAmount,status:'pending_payment',
+        additional_notes:orderId,
+        items:[{product_id:product.id,product_name:product.name,price,quantity:1,
+          coupon:appliedCheckoutCoupon?.code||null,discount:discAmt}]
+      });
+      if(error) throw error;
+      product.orderReference=orderId;
+    } catch(error) {
+      console.error('Shop order could not be saved:',error.message);
+      alert('Order could not be saved. Please contact the academy before paying.');
+      return;
+    } finally {submit.disabled=false;}
 
     document.getElementById("checkoutStep-1").style.display = "none";
     document.getElementById("checkoutStep-2").style.display = "block";
@@ -2379,7 +2358,7 @@ function initProShopCheckout() {
 
   confirmPaymentBtn.addEventListener("click", async () => {
     confirmPaymentBtn.disabled = true;
-    confirmPaymentBtn.textContent = "Processing Mock Payment...";
+    confirmPaymentBtn.textContent = "Opening order…";
 
     const name = document.getElementById("checkoutName").value.trim();
     const email = document.getElementById("checkoutEmail").value.trim();
@@ -2394,81 +2373,12 @@ function initProShopCheckout() {
       }
     }
     const finalAmount = price - discAmt;
-    const orderId = 'RSA-SHOP-' + Math.random().toString(36).substr(2, 6).toUpperCase();
-
-    if (window.supabaseClient && !window.isMockSession && selectedProductForCheckout.paymentDbId) {
-      try {
-        const paymentDbId = selectedProductForCheckout.paymentDbId;
-        const razorpayPaymentId = 'pay_' + Math.random().toString(36).substr(2, 9);
-
-        await window.supabaseClient
-          .from("payments")
-          .update({
-            status: 'captured',
-            razorpay_payment_id: razorpayPaymentId
-          })
-          .eq("id", paymentDbId);
-
-        await window.supabaseClient.from("payment_logs").insert([{
-          payment_id: paymentDbId,
-          event: 'payment_captured',
-          payload: { razorpay_payment_id: razorpayPaymentId, transaction_time: new Date().toISOString() }
-        }]);
-
-        let profileId = null;
-        const { data: profile } = await window.supabaseClient
-          .from("profiles")
-          .select("id")
-          .eq("email", email)
-          .maybeSingle();
-        if (profile) profileId = profile.id;
-
-        const { data: shopOrderData } = await window.supabaseClient
-          .from("shop_orders")
-          .update({
-            status: 'paid',
-            player_id: profileId
-          })
-          .eq("payment_id", paymentDbId)
-          .select()
-          .maybeSingle();
-
-        if (appliedCheckoutCoupon) {
-          const { data: couponData } = await window.supabaseClient
-            .from("coupon_codes")
-            .select("id, uses_count")
-            .eq("code", appliedCheckoutCoupon.code)
-            .maybeSingle();
-
-          if (couponData) {
-            const usesColumn = (couponData.uses_count !== undefined) ? "uses_count" : "usage_count";
-            const currentCount = couponData.uses_count !== undefined ? couponData.uses_count : (couponData.usage_count || 0);
-            
-            const updatePayload = {};
-            updatePayload[usesColumn] = currentCount + 1;
-
-            await window.supabaseClient
-              .from("coupon_codes")
-              .update(updatePayload)
-              .eq("id", couponData.id);
-
-            await window.supabaseClient
-              .from("coupon_usage")
-              .insert([{
-                coupon_id: couponData.id,
-                user_id: profileId,
-                applied_to: 'shop',
-                reference_id: shopOrderData ? shopOrderData.id : null,
-                discount_amount: discAmt
-              }]);
-          }
-        }
-
-      } catch (err) {
-        console.error("Database updates on payment confirmation failed:", err);
-      }
+    const orderId=selectedProductForCheckout.orderReference;
+    if(!orderId) {
+      confirmPaymentBtn.disabled=false;
+      alert('Please return to the order form.');
+      return;
     }
-
     document.getElementById("checkoutConfirmOrderId").textContent = orderId;
     document.getElementById("checkoutConfirmProductName").textContent = selectedProductForCheckout.name;
     document.getElementById("checkoutConfirmTotalPaid").textContent = `₹${finalAmount.toLocaleString('en-IN')}`;
@@ -2494,7 +2404,7 @@ function initProShopCheckout() {
     }
 
     confirmPaymentBtn.disabled = false;
-    confirmPaymentBtn.textContent = "CONFIRM MOCK PAYMENT";
+    confirmPaymentBtn.textContent = "VIEW ORDER";
 
     document.getElementById("checkoutStep-2").style.display = "none";
     document.getElementById("checkoutStep-3").style.display = "block";

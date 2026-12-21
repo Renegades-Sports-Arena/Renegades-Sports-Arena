@@ -1,14 +1,13 @@
 /* ==========================================================================
    RENEGADES SPORTS ARENA - PORTAL ENGINE
-   Handles Supabase Authentication, Multi-Role Dashboards, emulated offline
-   local storage database, and Canvas progress visualization.
+   Handles Supabase Authentication, Multi-Role Dashboards and Canvas progress visualization.
    ========================================================================== */
 
 // --- STATE MANAGEMENT ---
 const DEFAULT_BLANK_AVATAR = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2FhYSI+PGNpcmNsZSBjeD0iMTIiIGN5PSI4IiByPSI0Ii8+PHBhdGggZD0iTTEyIDE0Yy02LjEgMC04IDQtOCA0djJoMTZ2LTJzLTEuOS00LTgtNHoiLz48L3N2Zz4=";
-let currentUser = null; // Profile object: { id, email, name, role, ... }
-let isMockSession = false;
-let liveCache = {
+var currentUser = null; // Profile object: { id, email, name, role, ... }
+
+var liveCache = {
   profiles: [],
   parent_student_relations: [],
   attendance: [],
@@ -24,319 +23,12 @@ let liveCache = {
   coach_feedback: []
 };
 
-// Emulated Database in LocalStorage (Initialized if empty)
-const MOCK_DB_VERSION = "v1.3";
-const DEFAULT_MOCK_DATA = {
-  profiles: [
-    {
-      id: "player-1",
-      email: "player@rsa.com",
-      role: "player",
-      name: "Virat Kohli",
-      phone: "+91 98765 43210",
-      age: 16,
-      school: "RSA International School",
-      bio: "Top-order batsman. Focusing on Major League Baseball hitting techniques and stance adjustments.",
-      avatar_url: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: "player-2",
-      email: "rohit@rsa.com",
-      role: "player",
-      name: "Rohit Sharma",
-      phone: "+91 91111 22222",
-      age: 17,
-      school: "Bengaluru Central College",
-      bio: "Elite power hitter. Adapting baseball bat speeds for boundary-scoring leverage.",
-      avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: "parent-1",
-      email: "parent@rsa.com",
-      role: "parent",
-      name: "Prem Kohli",
-      phone: "+91 98450 12345",
-      avatar_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: "coach-1",
-      email: "coach@rsa.com",
-      role: "coach",
-      name: "Coach Rahul Dravid",
-      phone: "+91 99000 88888",
-      bio: "Head Development Coach. Ex-Professional athlete with 15+ years coaching experience.",
-      avatar_url: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80"
-    }
-  ],
-  parent_student_relations: [
-    { parent_id: "parent-1", player_id: "player-1" },
-    { parent_id: "parent-1", player_id: "player-2" }
-  ],
-  attendance: [
-    { player_id: "player-1", date: "2026-06-01", status: "Present", marked_by: "coach-1" },
-    { player_id: "player-1", date: "2026-06-04", status: "Present", marked_by: "coach-1" },
-    { player_id: "player-1", date: "2026-06-08", status: "Absent", marked_by: "coach-1" },
-    { player_id: "player-1", date: "2026-06-11", status: "Present", marked_by: "coach-1" },
-    { player_id: "player-2", date: "2026-06-01", status: "Present", marked_by: "coach-1" },
-    { player_id: "player-2", date: "2026-06-04", status: "Absent", marked_by: "coach-1" },
-    { player_id: "player-2", date: "2026-06-08", status: "Present", marked_by: "coach-1" },
-    { player_id: "player-2", date: "2026-06-11", status: "Present", marked_by: "coach-1" }
-  ],
-  performance_reports: [
-    {
-      player_id: "player-1",
-      coach_id: "coach-1",
-      batting: 9,
-      bowling: 5,
-      fielding: 8,
-      fitness: 9,
-      feedback: "Virat shows incredible batting posture and pitch selection. His MLB batting speed transition is progressing fast. Work on quick singles and back-foot stability.",
-      report_date: "2026-06-12"
-    },
-    {
-      player_id: "player-2",
-      coach_id: "coach-1",
-      batting: 8,
-      bowling: 8,
-      fielding: 7,
-      fitness: 8,
-      feedback: "Rohit has brilliant wrist rotation and pull shots. His pitching drills have improved overall bowling consistency. Keep building stamina.",
-      report_date: "2026-06-12"
-    }
-  ],
-  certificates: [
-    {
-      id: "cert-a1",
-      player_id: "player-1",
-      title: "MLB Development Excellence",
-      badge_type: "Gold",
-      date_issued: "2026-06-10",
-      description: "Successfully cleared Level 1 Pitching Speed benchmarks and batting mechanics certification."
-    },
-    {
-      id: "cert-a2",
-      player_id: "player-2",
-      title: "Rookie Star Achievement",
-      badge_type: "Rookie",
-      date_issued: "2026-06-08",
-      description: "Recognized for exceptional technical improvements in ground fielding speed."
-    }
-  ],
-  session_plans: [
-    {
-      id: "session-s1",
-      coach_id: "coach-1",
-      title: "MLB Bat Speed & Stance",
-      date: "2026-06-16",
-      topic: "Hitting Mechanics",
-      drills: ["Warmup sprint drills", "Tee batting stance logs", "Hip torque rotation drills"]
-    },
-    {
-      id: "session-s2",
-      coach_id: "coach-1",
-      title: "High Altitude Stamina Run",
-      date: "2026-06-18",
-      topic: "Cardiovascular Endurance",
-      drills: ["1000m dash logs", "Interval shuttle run checks", "Hydration discipline talks"]
-    }
-  ],
-  announcements: [
-    {
-      id: "announce-1",
-      author_id: "coach-1",
-      title: "Summer Camp Timings Adjusted",
-      content: "Due to the heatwave forecasts, morning batches will run from 6:00 AM to 8:30 AM. Evening sessions remain 4:30 PM to 7:00 PM.",
-      target_role: "all",
-      created_at: "2026-06-14T10:00:00Z"
-    },
-    {
-      id: "announce-2",
-      author_id: "coach-1",
-      title: "Exclusive MLB Scout Visit",
-      content: "Scouts from the international pathway will observe the trial matches this Saturday. Wear official arena uniforms.",
-      target_role: "player",
-      created_at: "2026-06-13T09:00:00Z"
-    }
-  ],
-  payment_history: [
-    {
-      id: "pay-p1",
-      player_id: "player-1",
-      amount: 1500,
-      billing_date: "2026-06-01",
-      due_date: "2026-06-15",
-      status: "paid",
-      invoice_number: "INV-2026-001",
-      description: "Monthly training fee & turf booking"
-    },
-    {
-      id: "pay-p2",
-      player_id: "player-1",
-      amount: 1500,
-      billing_date: "2026-07-01",
-      due_date: "2026-07-15",
-      status: "pending",
-      invoice_number: "INV-2026-003",
-      description: "Upcoming monthly training fee"
-    },
-    {
-      id: "pay-p3",
-      player_id: "player-2",
-      amount: 1500,
-      billing_date: "2026-06-01",
-      due_date: "2026-06-15",
-      status: "overdue",
-      invoice_number: "INV-2026-002",
-      description: "Monthly training fee & kit charge"
-    }
-  ],
-  notifications: [
-    {
-      id: "not-n1",
-      user_id: "player-1",
-      type: "fee_reminder",
-      title: "Pending Monthly Fees Alert",
-      message: "This is a friendly reminder that your monthly training fee invoice INV-2026-003 of INR 1,500 is due on 2026-07-15. Please clear it in the portal.",
-      status: "unread",
-      channel: "whatsapp",
-      created_at: "2026-06-14T09:30:00Z"
-    },
-    {
-      id: "not-n2",
-      user_id: "player-1",
-      type: "achievement_certificate",
-      title: "Gold Badge Awarded",
-      message: "Congratulations Virat! You have been awarded the Gold Rank Badge for MLB Development Excellence. Download your certificate in the portal.",
-      status: "read",
-      channel: "email",
-      created_at: "2026-06-10T12:00:00Z"
-    },
-    {
-      id: "not-n3",
-      user_id: "player-2",
-      type: "match_reminder",
-      title: "Championship Semi-Final Fixture",
-      message: "Match Reminder: RSA Renegades vs HSR Hawks is scheduled this Sunday at 8:00 AM on Turf Ground A. Be there by 7:15 AM.",
-      status: "unread",
-      channel: "push",
-      created_at: "2026-06-14T11:00:00Z"
-    }
-  ],
-  attendance_reports: [
-    { player_id: "player-1", month: "2026-05-01", total_sessions: 12, present_sessions: 11, absent_sessions: 0, excused_sessions: 1, percentage: 91.6, remarks: "Consistent effort." },
-    { player_id: "player-1", month: "2026-06-01", total_sessions: 4, present_sessions: 3, absent_sessions: 1, excused_sessions: 0, percentage: 75.0, remarks: "Missed session on 8th." },
-    { player_id: "player-2", month: "2026-05-01", total_sessions: 12, present_sessions: 10, absent_sessions: 2, excused_sessions: 0, percentage: 83.3, remarks: "Satisfactory participation." },
-    { player_id: "player-2", month: "2026-06-01", total_sessions: 4, present_sessions: 3, absent_sessions: 1, excused_sessions: 0, percentage: 75.0, remarks: "Missed session on 4th." }
-  ],
-  analytics: [
-    { player_id: "player-1", sport_type: "cricket", metric_name: "batting_rating", metric_value: 9.0, timestamp: "2026-06-12" },
-    { player_id: "player-1", sport_type: "cricket", metric_name: "bowling_rating", metric_value: 5.0, timestamp: "2026-06-12" },
-    { player_id: "player-1", sport_type: "cricket", metric_name: "fitness_weight_kg", metric_value: 68, timestamp: "2026-06-01" },
-    { player_id: "player-1", sport_type: "cricket", metric_name: "fitness_weight_kg", metric_value: 67, timestamp: "2026-06-12" },
-    { player_id: "player-1", sport_type: "cricket", metric_name: "fitness_sprint_sec", metric_value: 7.2, timestamp: "2026-06-01" },
-    { player_id: "player-1", sport_type: "cricket", metric_name: "fitness_sprint_sec", metric_value: 6.9, timestamp: "2026-06-12" }
-  ],
-  player_statistics: [
-    {
-      player_id: "player-1",
-      sport_type: "cricket",
-      matches_played: 15,
-      runs_scored: 540,
-      batting_average: 45.0,
-      high_score: 112,
-      strike_rate: 135.5,
-      wickets_taken: 3,
-      bowling_average: 28.3,
-      best_bowling: "2/15",
-      economy_rate: 5.80,
-      season: "2026 Summer"
-    },
-    {
-      player_id: "player-2",
-      sport_type: "cricket",
-      matches_played: 18,
-      runs_scored: 620,
-      batting_average: 38.8,
-      high_score: 95,
-      strike_rate: 142.1,
-      wickets_taken: 14,
-      bowling_average: 19.5,
-      best_bowling: "4/20",
-      economy_rate: 6.40,
-      season: "2026 Summer"
-    },
-    {
-      player_id: "player-1",
-      sport_type: "baseball",
-      matches_played: 8,
-      runs_scored: 12,
-      batting_average: 0.325,
-      high_score: 3,
-      pitching_era: 4.15,
-      pitching_strikeouts: 18,
-      pitching_innings: 21.2,
-      catches: 12,
-      run_outs: 2,
-      season: "2026 Summer"
-    },
-    {
-      player_id: "player-2",
-      sport_type: "baseball",
-      matches_played: 10,
-      runs_scored: 15,
-      batting_average: 0.295,
-      high_score: 2,
-      pitching_era: 2.80,
-      pitching_strikeouts: 42,
-      pitching_innings: 35.0,
-      catches: 8,
-      run_outs: 1,
-      season: "2026 Summer"
-    }
-  ],
-  coach_feedback: [
-    {
-      player_id: "player-1",
-      coach_id: "coach-1",
-      topic: "Stance Mechanics",
-      feedback: "Needs to lower his center of gravity slightly. Bat swing speed is top tier.",
-      goals_set: ["Achieve swing speed of 105 mph", "Complete 20 medicine ball drills", "Maintain 90%+ attendance rate"],
-      report_date: "2026-06-12"
-    },
-    {
-      player_id: "player-2",
-      coach_id: "coach-1",
-      topic: "Curveball Control",
-      feedback: "Exceptional wrist snap. Need to focus on maintaining clean arm extensions.",
-      goals_set: ["Throw 30 pitches in target strike zone", "Run 1500m in under 5:45 min", "Complete 10 slider drills"],
-      report_date: "2026-06-12"
-    }
-  ]
-};
-
-// --- DATABASE INITIATION ---
-function initDatabase() {
-  const version = localStorage.getItem("rsa_db_version");
-  if (version !== MOCK_DB_VERSION || !localStorage.getItem("rsa_db")) {
-    localStorage.setItem("rsa_db", JSON.stringify(DEFAULT_MOCK_DATA));
-    localStorage.setItem("rsa_db_version", MOCK_DB_VERSION);
-  }
-}
-
-function getLocalDB() {
-  return JSON.parse(localStorage.getItem("rsa_db"));
-}
-
-function saveLocalDB(db) {
-  localStorage.setItem("rsa_db", JSON.stringify(db));
-}
-
 // --- INITIALIZE PORTAL PAGE ---
 document.addEventListener("DOMContentLoaded", () => {
-  initDatabase();
+
   initAuthListener();
   hideLoader();
-  initPortalCouponVerification();
+
 
   // Register PWA Service Worker
   if ("serviceWorker" in navigator) {
@@ -367,10 +59,11 @@ document.addEventListener("DOMContentLoaded", () => {
   if (bellBtn && panelEl) {
     bellBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      if(window.Notification?.permission==="default") window.PushNotificationService?.requestPermission();
       panelEl.style.display = panelEl.style.display === "none" ? "block" : "none";
     });
     document.addEventListener("click", (e) => {
-      if (!panelEl.contains(e.target) && !bellBtn.contains(e.target)) {
+      if (!e.composedPath().includes(panelEl) && !e.composedPath().includes(bellBtn)) {
         panelEl.style.display = "none";
       }
     });
@@ -434,12 +127,6 @@ function switchAuthTab(tab) {
   }
 }
 
-function fillDemo(email) {
-  document.getElementById("loginEmail").value = email;
-  document.getElementById("loginPassword").value = "password";
-  showToast(`Demo filled for: ${email}. Click Sign In to load dashboard.`, "info");
-}
-
 // --- AUTH ACTION SUBMITS ---
 async function handleSignInSubmit(e) {
   e.preventDefault();
@@ -469,32 +156,12 @@ async function handleSignInSubmit(e) {
       .eq("user_id", authData.user.id)
       .single();
 
-    if (profError || !profile) {
-      // Create user profile on the fly if authentication passed but profile table has no entry
-      const role = email.includes("coach") ? "coach" : (email.includes("parent") ? "parent" : "player");
-      const defaultName = email.split("@")[0].toUpperCase();
-
-      const newProf = {
-        user_id: authData.user.id,
-        email: email,
-        role: role,
-        name: defaultName,
-        avatar_url: DEFAULT_BLANK_AVATAR
-      };
-
-      const { data: insertedProf, error: insertError } = await client
-        .from("profiles")
-        .insert(newProf)
-        .select()
-        .single();
-
-      if (insertError) throw insertError;
-      currentUser = insertedProf;
-    } else {
-      currentUser = profile;
+    if (profError || !profile || !['player','parent','coach'].includes(profile.role)) {
+      await client.auth.signOut({scope:'local'});
+      throw new Error('No academy profile found. Contact the academy to check your account.');
     }
+    currentUser = profile;
 
-    isMockSession = false;
     showToast(`Logged in successfully as ${currentUser.name}!`, "success");
     loadDashboard(currentUser);
 
@@ -523,34 +190,13 @@ async function handleSignUpSubmit(e) {
     const client = window.supabaseClient;
     if (!client) throw new Error("Supabase client not initialized.");
 
-    // Sign Up auth
-    const { data: authData, error: authErr } = await client.auth.signUp({
-      email,
-      password
-    });
-
-    if (authErr) throw authErr;
-
-    if (authData.user) {
-      // Add profile entry
-      const newProf = {
-        user_id: authData.user.id,
-        email: email,
-        name: name,
-        role: role,
-        avatar_url: DEFAULT_BLANK_AVATAR
-      };
-
-      const { error: profErr } = await client
-        .from("profiles")
-        .insert(newProf);
-
-      if (profErr) throw profErr;
-
-      showToast("Registration successful! Check your email for verification.", "success");
-      switchAuthTab("signin");
-    }
-
+    if (!['parent','player'].includes(role)) throw new Error('Select a player or parent account.');
+    const { error } = await client.auth.signUp({email,password,options:{
+      data:{name,role},emailRedirectTo:location.origin + location.pathname
+    }});
+    if(error) throw error;
+    showToast('Check your email to confirm your account.', 'success');
+    switchAuthTab('signin');
   } catch (err) {
     console.error("Sign up failed: ", err.message);
     showToast(`Sign up failed: ${err.message}`, "error");
@@ -590,13 +236,14 @@ async function handleLogout() {
   const client = window.supabaseClient;
   if (client) {
     try {
-      await client.auth.signOut();
+      const {error}=await client.auth.signOut({scope:"local"});
+      if(error) throw error;
     } catch (err) {
-      console.error("Supabase signOut error:", err);
+      return showToast("Logout failed. "+err.message,"error");
     }
   }
   currentUser = null;
-  isMockSession = false;
+
 
   // Reset visibility
   document.getElementById("authSection").style.display = "block";
@@ -625,64 +272,31 @@ async function initAuthListener() {
   const client = window.supabaseClient;
   if (!client) return;
 
-  // Restore session on page load
-  try {
-    const { data: { session } } = await client.auth.getSession();
-    if (session?.user) {
-      const { data: profile } = await client
-        .from("profiles")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .single();
-      if (profile) {
-        currentUser = profile;
-        loadDashboard(currentUser);
-      }
+  client.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_OUT'){
+      window.cleanupSupabaseRealtimeSub?.();
+      location.replace(location.pathname);
     }
-  } catch (err) {
-    console.error("Session restore failed:", err);
-  }
-
-  client.auth.onAuthStateChange(async (event, session) => {
-    if (event === "PASSWORD_RECOVERY") {
-      const newPassword = prompt("Please enter your new password (minimum 6 characters):");
-      if (newPassword) {
-        if (newPassword.length < 6) {
-          alert("Password must be at least 6 characters.");
-          return;
-        }
-        try {
-          const { error } = await client.auth.updateUser({ password: newPassword });
-          if (error) throw error;
-          showToast("Password updated successfully!", "success");
-        } catch (err) {
-          showToast("Failed to update password: " + err.message, "error");
-        }
-      }
-    } else if (event === "SIGNED_IN" && session?.user && !isMockSession) {
-      try {
-        const { data: profile } = await client
-          .from("profiles")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .single();
-
-        if (profile) {
-          currentUser = profile;
-          loadDashboard(currentUser);
-        }
-      } catch (e) {
-        console.warn("Auth Listener Profile Bind Failed: ", e);
-      }
-    } else if (event === "SIGNED_OUT") {
-      currentUser = null;
-      document.getElementById("authSection").style.display = "block";
-      document.getElementById("playerPortal").style.display = "none";
-      document.getElementById("parentPortal").style.display = "none";
-      document.getElementById("coachPortal").style.display = "none";
-      document.getElementById("logoutBtn").style.display = "none";
-    }
+    if(event==='PASSWORD_RECOVERY') setTimeout(async()=>{
+      const value=prompt('Enter your new password (at least 8 characters)');
+      if(!value) return;
+      if(value.length<8) return showToast('Use at least 8 characters.','error');
+      const {error}=await client.auth.updateUser({password:value});
+      showToast(error ? error.message : 'Password updated.',error?'error':'success');
+    },0);
+    if(event==='SIGNED_IN' && currentUser && session?.user.id!==currentUser.user_id) location.reload();
   });
+  try {
+    const {data:{session},error}=await client.auth.getSession();
+    if(error) throw error;
+    if(session?.user && !currentUser) {
+      const profile=await resultOf(client.from('profiles').select('*').eq('user_id',session.user.id).maybeSingle());
+      if(profile && ['player','parent','coach'].includes(profile.role)) {
+        currentUser=profile;
+        await loadDashboard(profile);
+      }
+    }
+  } catch(err){showToast('Unable to restore session. '+err.message,'error');}
 }
 
 // --- SWITCH DASHBOARD TABS ---
@@ -697,7 +311,7 @@ function switchTab(role, tabId) {
     btn.classList.remove("active");
     // Simple text match to highlight correct menu button
     const btnText = btn.textContent.toLowerCase();
-    if (btnText.includes(tabId)) {
+    if (btn.getAttribute('onclick')?.includes("'"+tabId+"'")) {
       btn.classList.add("active");
     }
   });
@@ -711,6 +325,7 @@ function switchTab(role, tabId) {
     }
   });
 
+  if(role==='coach' && tabId==='fees') showCoachFees();
   // Render visualizations specifically
   if (role === "player" && tabId === "performance") {
     renderPlayerSkillsChart(currentUser.id);
@@ -743,11 +358,8 @@ async function loadDashboard(profile) {
   document.getElementById("authSection").style.display = "none";
   document.getElementById("logoutBtn").style.display = "block";
 
-  // Request browser push notification permissions on load
-  if (window.PushNotificationService) {
-    window.PushNotificationService.requestPermission();
-  }
-  if (!isMockSession && window.initSupabaseRealtimeSub) {
+
+  if (window.initSupabaseRealtimeSub) {
     window.initSupabaseRealtimeSub();
   }
 
@@ -813,18 +425,7 @@ async function syncPlayerDashboardData(playerId) {
   let attReport = null;
   let coaches = [];
 
-  if (isMockSession) {
-    let db = getLocalDB();
-    profile = db.profiles.find(p => p.id === playerId) || currentUser;
-    playerAttendance = db.attendance.filter(a => a.player_id === playerId);
-    performance = db.performance_reports.find(p => p.player_id === playerId);
-    invoices = db.payment_history.filter(p => p.player_id === playerId);
-    roleAnnouncements = db.announcements.filter(a => a.target_role === "all" || a.target_role === "player");
-    playerCerts = db.certificates.filter(c => c.player_id === playerId);
-    feedbackRecord = db.coach_feedback.find(f => f.player_id === playerId);
-    attReport = db.attendance_reports.find(r => r.player_id === playerId && r.month === "2026-06-01");
-    coaches = db.profiles.filter(p => p.role === "coach");
-  } else {
+  {
     try {
       const client = window.supabaseClient;
       const [
@@ -843,17 +444,18 @@ async function syncPlayerDashboardData(playerId) {
         client.from("profiles").select("*").eq("id", playerId).maybeSingle(),
         client.from("attendance").select("*").eq("player_id", playerId),
         client.from("performance_reports").select("*").eq("player_id", playerId),
-        client.from("payment_history").select("*").eq("player_id", playerId),
+        invoiceList(playerId).then(data=>({data})),
         client.from("announcements").select("*").or("target_role.eq.all,target_role.eq.player").order("created_at", { ascending: false }),
         client.from("certificates").select("*").eq("player_id", playerId),
         client.from("coach_feedback").select("*").eq("player_id", playerId),
-        client.from("attendance_reports").select("*").eq("player_id", playerId).eq("month", "2026-06-01"),
-        client.from("profiles").select("*").eq("role", "coach"),
+        client.from("attendance_reports").select("*").eq("player_id", playerId).order("month",{ascending:false}),
+        Promise.resolve({data:[]}),
         client.from("analytics").select("*").eq("player_id", playerId),
         client.from("player_statistics").select("*").eq("player_id", playerId)
       ]);
 
       if (profData) profile = profData;
+      if(currentUser.portal_revision===1) displayCoaches('player',playerId);
       playerAttendance = attData || [];
       performance = perfData && perfData.length > 0 ? perfData[0] : null;
       invoices = invData || [];
@@ -876,7 +478,7 @@ async function syncPlayerDashboardData(playerId) {
       liveCache.player_statistics = statsData || [];
     } catch (err) {
       console.error("Error fetching live player dashboard data:", err);
-      showToast("Error loading dashboard data from live database.", "error");
+      document.getElementById("playerFeesSubtext").textContent="Data unavailable"; return showToast("Unable to load dashboard data.", "error");
     }
   }
 
@@ -894,29 +496,18 @@ async function syncPlayerDashboardData(playerId) {
     document.getElementById("playerSkillIndex").textContent = "N/A";
   }
 
-  // Fees billing outstanding calculation
-  const pendingFees = invoices.filter(p => p.status === "pending" || p.status === "overdue");
-  const feesTotal = pendingFees.reduce((acc, current) => acc + Number(current.amount), 0);
-
-  const statusElement = document.getElementById("playerFeesStatus");
-  const subtextElement = document.getElementById("playerFeesSubtext");
-  if (feesTotal > 0) {
-    statusElement.textContent = `₹${feesTotal}`;
-    statusElement.style.color = "var(--accent-primary)";
-    subtextElement.textContent = `${pendingFees.length} Pending Invoices`;
-  } else {
-    statusElement.textContent = "Paid ✓";
-    statusElement.style.color = "#10B981";
-    subtextElement.textContent = "No outstanding dues";
-  }
+  const feesTotal=invoices.reduce((sum,i)=>sum+Math.round(i.balance*100),0)/100;
+  const billLabel=!invoices.length?'No invoices':invoices.some(i=>i.late)?'Overdue':invoices.some(i=>i.label==='Partially Paid')?'Partially Paid':feesTotal?'Due':invoices.every(i=>i.status==='paid')?'Paid':'Due';
+  document.getElementById('playerFeesStatus').textContent=invoices.length?rupees(feesTotal):'—';
+  document.getElementById('playerFeesSubtext').textContent=billLabel;
 
   // Latest announcements mapping
   const latestAnnounce = roleAnnouncements[0];
   const announceBox = document.getElementById("playerAnnouncement");
   if (latestAnnounce) {
     announceBox.innerHTML = `
-      <h4 style="color:#fff;">${latestAnnounce.title}</h4>
-      <p class="text-secondary mt-1" style="font-size:0.9rem;">${latestAnnounce.content}</p>
+      <h4 style="color:#fff;">${portalText(latestAnnounce.title)}</h4>
+      <p class="text-secondary mt-1" style="font-size:0.9rem;">${portalText(latestAnnounce.content)}</p>
       <span style="font-size:0.7rem; color:var(--text-muted); display:block; margin-top:8px;">Broadcasted on: ${new Date(latestAnnounce.created_at).toLocaleDateString()}</span>
     `;
   } else {
@@ -934,7 +525,7 @@ async function syncPlayerDashboardData(playerId) {
           <td><strong>${a.date}</strong></td>
           <td>Training Session Class</td>
           <td><span class="badge-status ${a.status.toLowerCase()}">${a.status}</span></td>
-          <td>${coach.name}</td>
+          <td>${portalText(coach.name)}</td>
         </tr>
       `;
     });
@@ -950,7 +541,7 @@ async function syncPlayerDashboardData(playerId) {
       certsGrid.innerHTML += `
         <div class="badge-item-card glass-card" onclick="openCertificateModal('${c.id}')">
           <div class="badge-icon-shield">🏆</div>
-          <h4 class="badge-title-award">${c.title}</h4>
+          <h4 class="badge-title-award">${portalText(c.title)}</h4>
           <span class="badge-rank-text rank-${c.badge_type.toLowerCase()}">${c.badge_type} Rank Badge</span>
           <p class="text-muted mt-2" style="font-size:0.75rem;">Issued: ${c.date_issued}</p>
         </div>
@@ -960,31 +551,7 @@ async function syncPlayerDashboardData(playerId) {
     certsGrid.innerHTML = `<div class="w-100 text-center text-muted p-4">No certificates awarded yet. Keep training hard to earn credentials!</div>`;
   }
 
-  // Sync Payments Tab Invoices Table
-  const paymentsLog = document.getElementById("playerPaymentsLog");
-  paymentsLog.innerHTML = "";
-  if (invoices.length > 0) {
-    invoices.forEach(inv => {
-      const isPending = inv.status !== "paid";
-      const actionButton = isPending
-        ? `<button class="btn btn-outline-orange btn-sm" onclick="openPaymentModal('${inv.id}', ${inv.amount})">Pay Now</button>`
-        : `<span style="color:#10B981; font-weight:700;">Complete ✓</span>`;
-
-      paymentsLog.innerHTML += `
-        <tr>
-          <td><strong>${inv.invoice_number}</strong></td>
-          <td>${inv.description}</td>
-          <td>₹${inv.amount}</td>
-          <td>${inv.due_date}</td>
-          <td><span class="badge-status ${inv.status}">${inv.status}</span></td>
-          <td>${actionButton}</td>
-        </tr>
-      `;
-    });
-  } else {
-    paymentsLog.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No billing invoices found.</td></tr>`;
-  }
-
+  renderInvoices('player',invoices);
   // Sync Skills Evaluator breakdown items
   const skillsBreakdown = document.getElementById("playerSkillsBreakdown");
   skillsBreakdown.innerHTML = "";
@@ -1002,7 +569,7 @@ async function syncPlayerDashboardData(playerId) {
       skillsBreakdown.innerHTML += `
         <div class="skill-bar-item">
           <div class="skill-bar-header">
-            <span>${s.name}</span>
+            <span>${portalText(s.name)}</span>
             <span>${s.val} / 10</span>
           </div>
           <div class="skill-bar-track">
@@ -1027,19 +594,19 @@ async function syncPlayerDashboardData(playerId) {
 
   if (feedbackRecord && feedbackRecord.goals_set.length > 0) {
     feedbackRecord.goals_set.forEach((goal, i) => {
-      const isCompleted = feedbackRecord.goals_completed ? feedbackRecord.goals_completed.includes(i) : (i === 2);
+      const isCompleted = feedbackRecord.goals_completed ? feedbackRecord.goals_completed.includes(i) : false;
       goalsContainer.innerHTML += `
         <div class="goal-item">
           <div class="goal-desc-box">
             <input type="checkbox" id="pGoalCheck-${i}" ${isCompleted ? "checked" : ""} onchange="toggleGoalCompletion('${playerId}', ${i}, this.checked)">
-            <label for="pGoalCheck-${i}" style="${isCompleted ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${goal}</label>
+            <label for="pGoalCheck-${i}" style="${isCompleted ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${portalText(goal)}</label>
           </div>
           <span class="goal-status-badge ${isCompleted ? 'goal-completed' : 'goal-pending'}">${isCompleted ? 'Done' : 'Active'}</span>
         </div>
       `;
     });
   } else {
-    goalsContainer.innerHTML = `<p class="text-center text-muted">No goal challenges assigned by coach. Contact coach Dravid.</p>`;
+    goalsContainer.innerHTML = `<p class="text-center text-muted">No goal challenges assigned by coach. </p>`;
   }
 
   // Sync Monthly Development Reports Summary block
@@ -1048,16 +615,16 @@ async function syncPlayerDashboardData(playerId) {
 
   devReportBox.innerHTML = `
     <div class="report-header-block">
-      <h4 style="color:#fff;">Monthly Developmental Report - June 2026</h4>
-      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Published on: 2026-06-12 | By Coach Rahul Dravid</p>
+      <h4 style="color:#fff;">Monthly Developmental Report - Current records</h4>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Published on: ${academyDate()}</p>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
       <span class="report-metric-pill">Attendance Rate: ${presencePercentage}%</span>
       <span class="report-metric-pill">Skill Rating index: ${skillAverage}/10</span>
-      <span class="report-metric-pill">Fee Billing: ${feesTotal > 0 ? 'Dues Pending' : 'Settled'}</span>
+      <span class="report-metric-pill">Fee Billing: ${billLabel}</span>
     </div>
-    <p style="color:var(--text-secondary); margin-bottom:0.5rem;"><strong>Technical Assessment Critique:</strong> ${performance ? performance.feedback : 'No critiques logged yet.'}</p>
-    <p style="color:var(--text-secondary);"><strong>Target Milestones Assigned:</strong> ${feedbackRecord ? feedbackRecord.goals_set.join(", ") : 'No targets logged yet.'}</p>
+    <p style="color:var(--text-secondary); margin-bottom:0.5rem;"><strong>Technical Assessment Critique:</strong> ${portalText(performance ? performance.feedback : 'No critiques logged yet.')}</p>
+    <p style="color:var(--text-secondary);"><strong>Target Milestones Assigned:</strong> ${feedbackRecord ? portalText(feedbackRecord.goals_set.join(", ")) : 'No targets logged yet.'}</p>
   `;
 
   // Set Dynamic Greeting
@@ -1068,7 +635,7 @@ async function syncPlayerDashboardData(playerId) {
   else greet = "Good evening";
   const welcomeTitle = document.querySelector(".dashboard-banner h2");
   if (welcomeTitle) {
-    welcomeTitle.innerHTML = `${greet}, <span class="player-name-placeholder">${profile.name}</span>!`;
+    welcomeTitle.innerHTML = `${greet}, <span class="player-name-placeholder">${portalText(profile.name)}</span>!`;
   }
 
   // Re-display player placeholders
@@ -1088,7 +655,7 @@ function renderPlayerSkillsChart(playerId) {
   const canvas = document.getElementById("playerSkillsChart");
   if (!canvas) return;
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const performance = db.performance_reports.find(p => p.player_id === playerId) || {
     batting: 5, bowling: 5, fielding: 5, fitness: 5
   };
@@ -1190,7 +757,7 @@ async function handlePlayerProfileSave(e) {
   submitBtn.disabled = true;
   submitBtn.textContent = "Saving...";
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       if (!client) throw new Error("Supabase client is not loaded.");
@@ -1220,30 +787,6 @@ async function handlePlayerProfileSave(e) {
       submitBtn.disabled = false;
       submitBtn.textContent = originalText;
     }
-  } else {
-    try {
-      let db = getLocalDB();
-      const index = db.profiles.findIndex(p => p.id === currentUser.id);
-      if (index !== -1) {
-        db.profiles[index].name = name;
-        db.profiles[index].phone = phone;
-        db.profiles[index].age = age ? Number(age) : null;
-        db.profiles[index].school = school;
-        db.profiles[index].avatar_url = avatar;
-        db.profiles[index].bio = bio;
-
-        saveLocalDB(db);
-        currentUser = db.profiles[index];
-        showToast("Profile details updated successfully!", "success");
-        loadDashboard(currentUser);
-      }
-    } catch (err) {
-      console.error("Error saving mock profile:", err);
-      showToast("Error updating mock profile.", "error");
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = originalText;
-    }
   }
 }
 
@@ -1267,9 +810,9 @@ async function deleteAvatarFromStorage(url) {
   try {
     const bucketMarker = "/storage/v1/object/public/avatars/";
     const markerIndex = url.indexOf(bucketMarker);
-    if (markerIndex !== -1) {
+    if (markerIndex !== -1 && new URL(url).origin === new URL(window.env.SUPABASE_URL).origin) {
       const filePath = decodeURIComponent(url.substring(markerIndex + bucketMarker.length));
-      await client.storage.from('avatars').remove([filePath]);
+      if(filePath.startsWith(currentUser.id+'/') && !filePath.includes('..')) await client.storage.from('avatars').remove([filePath]);
     }
   } catch (err) {
     console.error("Failed to delete avatar from storage:", err);
@@ -1319,11 +862,6 @@ async function handleAvatarFileChange(e) {
   btnChoose.textContent = "Uploading...";
 
   try {
-    // Clean up old avatar from storage if not default
-    if (currentUser.avatar_url && currentUser.avatar_url !== DEFAULT_BLANK_AVATAR) {
-      await deleteAvatarFromStorage(currentUser.avatar_url);
-    }
-
     const { publicUrl } = await handleAvatarUpload(file);
 
     // Save directly to profiles
@@ -1365,7 +903,7 @@ async function handleDeleteAvatar() {
   btnDelete.textContent = "Deleting...";
 
   try {
-    await deleteAvatarFromStorage(currentUser.avatar_url);
+    const previous=currentUser.avatar_url;
 
     const client = window.supabaseClient;
     const { data, error } = await client
@@ -1378,6 +916,7 @@ async function handleDeleteAvatar() {
     if (error) throw error;
     currentUser = data;
 
+    await deleteAvatarFromStorage(previous);
     updateAvatarUI(DEFAULT_BLANK_AVATAR);
     showToast("Profile picture deleted successfully.", "success");
   } catch (err) {
@@ -1394,7 +933,7 @@ async function handleDeleteAvatar() {
 // B. PARENT DASHBOARD DATA HANDLERS
 // ==========================================================================
 async function syncParentDashboardData(parentId) {
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       // Fetch relations first
@@ -1435,7 +974,7 @@ async function syncParentDashboardData(parentId) {
     }
   }
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
 
   // Find linked children
   const relations = db.parent_student_relations.filter(r => r.parent_id === parentId);
@@ -1446,7 +985,7 @@ async function syncParentDashboardData(parentId) {
     relations.forEach(rel => {
       const student = db.profiles.find(p => p.id === rel.player_id);
       if (student) {
-        studentSelector.innerHTML += `<option value="${student.id}">${student.name}</option>`;
+        studentSelector.add(new Option(student.name,student.id));
       }
     });
 
@@ -1458,8 +997,8 @@ async function syncParentDashboardData(parentId) {
       parentAnnounces.forEach(a => {
         parentAnnounceList.innerHTML += `
           <div class="announcement-item mt-3 p-3 bg-dark rounded border-left-orange">
-            <h4 style="color:#fff; font-size:1rem;">${a.title}</h4>
-            <p class="text-secondary mt-1" style="font-size:0.85rem;">${a.content}</p>
+            <h4 style="color:#fff; font-size:1rem;">${portalText(a.title)}</h4>
+            <p class="text-secondary mt-1" style="font-size:0.85rem;">${portalText(a.content)}</p>
             <span style="font-size:0.7rem; color:var(--text-muted); display:block; margin-top:6px;">Date: ${new Date(a.created_at).toLocaleDateString()}</span>
           </div>
         `;
@@ -1480,7 +1019,7 @@ async function parentSelectStudent() {
   const studentId = document.getElementById("parentStudentSelector").value;
   if (!studentId) return;
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       const [
@@ -1498,15 +1037,17 @@ async function parentSelectStudent() {
         client.from("profiles").select("*").eq("id", studentId).maybeSingle(),
         client.from("attendance").select("*").eq("player_id", studentId),
         client.from("performance_reports").select("*").eq("player_id", studentId),
-        client.from("payment_history").select("*").eq("player_id", studentId),
+        invoiceList(studentId).then(data=>({data})),
         client.from("certificates").select("*").eq("player_id", studentId),
         client.from("coach_feedback").select("*").eq("player_id", studentId),
-        client.from("attendance_reports").select("*").eq("player_id", studentId).eq("month", "2026-06-01"),
-        client.from("profiles").select("*").eq("role", "coach"),
+        client.from("attendance_reports").select("*").eq("player_id", studentId).order("month",{ascending:false}),
+        Promise.resolve({data:[]}),
         client.from("analytics").select("*").eq("player_id", studentId),
         client.from("player_statistics").select("*").eq("player_id", studentId)
       ]);
 
+      if(document.getElementById('parentStudentSelector').value!==studentId) return;
+      if(currentUser.portal_revision===1) displayCoaches('parent',studentId);
       liveCache.profiles = (liveCache.profiles || []).filter(p => p.id !== studentId).concat(childProf ? [childProf] : []).concat(coachData || []);
       liveCache.attendance = attData || [];
       liveCache.performance_reports = perfData || [];
@@ -1518,11 +1059,11 @@ async function parentSelectStudent() {
       liveCache.player_statistics = statsData || [];
     } catch (err) {
       console.error("Error fetching child live data from Supabase:", err);
-      showToast("Error loading child data from Supabase", "error");
+      document.getElementById("parentPaymentsLog").replaceChildren(); document.getElementById("parentFeesValue").textContent="Unavailable"; return showToast("Error loading child data from Supabase", "error");
     }
   }
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const child = db.profiles.find(p => p.id === studentId);
   if (!child) return;
 
@@ -1544,19 +1085,11 @@ async function parentSelectStudent() {
     document.getElementById("parentCoachFeedback").textContent = "No feedback notes logged by coach yet.";
   }
 
-  // 3. Child outstanding fee invoices
   const invoices = db.payment_history.filter(p => p.player_id === studentId);
-  const pendingInvoices = invoices.filter(inv => inv.status === "pending" || inv.status === "overdue");
-  const feesTotal = pendingInvoices.reduce((acc, c) => acc + Number(c.amount), 0);
-  document.getElementById("parentFeesValue").textContent = `₹${feesTotal}`;
-  const label = document.getElementById("parentFeesLabel");
-  if (feesTotal > 0) {
-    label.textContent = `${pendingInvoices.length} Pending Bills`;
-    label.style.color = "var(--accent-primary)";
-  } else {
-    label.textContent = "All invoices settled";
-    label.style.color = "#10B981";
-  }
+  const feesTotal=invoices.reduce((sum,i)=>sum+Math.round(i.balance*100),0)/100;
+  const billLabel=!invoices.length?'No invoices':invoices.some(i=>i.late)?'Overdue':invoices.some(i=>i.label==='Partially Paid')?'Partially Paid':feesTotal?'Due':invoices.every(i=>i.status==='paid')?'Paid':'Due';
+  document.getElementById('parentFeesValue').textContent=invoices.length?rupees(feesTotal):'—';
+  document.getElementById('parentFeesLabel').textContent=billLabel;
 
   // 4. Attendance Table sync
   const attendanceTable = document.getElementById("parentAttendanceLog");
@@ -1569,7 +1102,7 @@ async function parentSelectStudent() {
           <td><strong>${a.date}</strong></td>
           <td>Training Session Class</td>
           <td><span class="badge-status ${a.status.toLowerCase()}">${a.status}</span></td>
-          <td>${coach.name}</td>
+          <td>${portalText(coach.name)}</td>
         </tr>
       `;
     });
@@ -1577,30 +1110,7 @@ async function parentSelectStudent() {
     attendanceTable.innerHTML = `<tr><td colspan="4" class="text-center text-muted">No attendance logs available for this child.</td></tr>`;
   }
 
-  // 5. Invoices payments log sync
-  const paymentTable = document.getElementById("parentPaymentsLog");
-  paymentTable.innerHTML = "";
-  if (invoices.length > 0) {
-    invoices.forEach(inv => {
-      const isPending = inv.status !== "paid";
-      const actionButton = isPending
-        ? `<button class="btn btn-outline-orange btn-sm" onclick="openPaymentModal('${inv.id}', ${inv.amount})">Pay Now</button>`
-        : `<span style="color:#10B981; font-weight:700;">Complete ✓</span>`;
-
-      paymentTable.innerHTML += `
-        <tr>
-          <td><strong>${inv.invoice_number}</strong></td>
-          <td>${inv.billing_date}</td>
-          <td>₹${inv.amount}</td>
-          <td><span class="badge-status ${inv.status}">${inv.status}</span></td>
-          <td>${actionButton}</td>
-        </tr>
-      `;
-    });
-  } else {
-    paymentTable.innerHTML = `<tr><td colspan="5" class="text-center text-muted">No billing logs for this child.</td></tr>`;
-  }
-
+  renderInvoices('parent',invoices);
   // 6. Certificates List with download triggers
   const childCerts = db.certificates.filter(c => c.player_id === studentId);
   const parentCertsLog = document.getElementById("parentCertificatesLog");
@@ -1609,7 +1119,7 @@ async function parentSelectStudent() {
     childCerts.forEach(c => {
       parentCertsLog.innerHTML += `
         <tr>
-          <td><strong>${c.title}</strong></td>
+          <td><strong>${portalText(c.title)}</strong></td>
           <td><span class="rank-${c.badge_type.toLowerCase()}" style="font-weight:bold;">${c.badge_type} Badge</span></td>
           <td>${c.date_issued}</td>
           <td><button class="btn btn-outline-orange btn-sm" onclick="openCertificateModal('${c.id}')">View & Print</button></td>
@@ -1626,12 +1136,12 @@ async function parentSelectStudent() {
   const feedbackRecord = db.coach_feedback.find(f => f.player_id === studentId);
   if (feedbackRecord && feedbackRecord.goals_set.length > 0) {
     feedbackRecord.goals_set.forEach((goal, idx) => {
-      const isCompleted = feedbackRecord.goals_completed ? feedbackRecord.goals_completed.includes(idx) : (idx === 2);
+      const isCompleted = feedbackRecord.goals_completed ? feedbackRecord.goals_completed.includes(idx) : false;
       parentGoalsList.innerHTML += `
         <div class="goal-item">
           <div class="goal-desc-box">
             <span style="font-size:1.1rem; color:${isCompleted ? '#10B981' : 'var(--accent-primary)'};">${isCompleted ? '✓' : '🎯'}</span>
-            <label style="${isCompleted ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${goal}</label>
+            <label style="${isCompleted ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${portalText(goal)}</label>
           </div>
           <span class="goal-status-badge ${isCompleted ? 'goal-completed' : 'goal-pending'}">${isCompleted ? 'Completed' : 'Active'}</span>
         </div>
@@ -1643,21 +1153,21 @@ async function parentSelectStudent() {
 
   // 8. Developmental Report summaries
   const parentDevBox = document.getElementById("parentDevelopmentReportBox");
-  const attReport = db.attendance_reports.find(r => r.player_id === studentId && r.month === "2026-06-01");
+  const attReport = db.attendance_reports.find(r => r.player_id === studentId);
   const presencePercentage = attReport ? attReport.percentage : presenceRate;
 
   parentDevBox.innerHTML = `
     <div class="report-header-block">
-      <h4 style="color:#fff;">Monthly Development Report Summary - June 2026</h4>
-      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Issued on: 2026-06-12 | By Coach Rahul Dravid</p>
+      <h4 style="color:#fff;">Monthly Development Report Summary - Current records</h4>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Issued on: ${academyDate()}</p>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
       <span class="report-metric-pill">Presence Rating: ${presencePercentage}%</span>
       <span class="report-metric-pill">Average Assessment: ${skillAverage}/10</span>
-      <span class="report-metric-pill">Invoices Due: ${feesTotal > 0 ? '₹' + feesTotal : 'Settled'}</span>
+      <span class="report-metric-pill">Invoices Due: ${billLabel}</span>
     </div>
-    <p style="color:var(--text-secondary); margin-bottom:0.5rem;"><strong>Coaching Critique Note:</strong> ${performance ? performance.feedback : 'No technical evaluation critiques logged yet.'}</p>
-    <p style="color:var(--text-secondary);"><strong>Goals Assigned:</strong> ${feedbackRecord ? feedbackRecord.goals_set.join(" | ") : 'None'}</p>
+    <p style="color:var(--text-secondary); margin-bottom:0.5rem;"><strong>Coaching Critique Note:</strong> ${portalText(performance ? performance.feedback : 'No technical evaluation critiques logged yet.')}</p>
+    <p style="color:var(--text-secondary);"><strong>Goals Assigned:</strong> ${feedbackRecord ? portalText(feedbackRecord.goals_set.join(" | ")) : 'None'}</p>
   `;
 
   // Draw parent canvases
@@ -1675,7 +1185,7 @@ function renderParentSkillsChart(studentId) {
   const canvas = document.getElementById("parentSkillsChart");
   if (!canvas) return;
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const performance = db.performance_reports.find(p => p.player_id === studentId) || {
     batting: 5, bowling: 5, fielding: 5, fitness: 5
   };
@@ -1696,7 +1206,7 @@ function renderParentSkillsChart(studentId) {
     breakdown.innerHTML += `
       <div class="skill-bar-item">
         <div class="skill-bar-header">
-          <span>${s.name}</span>
+          <span>${portalText(s.name)}</span>
           <span>${s.val} / 10</span>
         </div>
         <div class="skill-bar-track">
@@ -1713,18 +1223,21 @@ function renderParentSkillsChart(studentId) {
 // C. COACH DASHBOARD DATA HANDLERS
 // ==========================================================================
 async function syncCoachDashboardData() {
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
+      const ready=currentUser.portal_revision===1;
+      document.getElementById('coachRosterNote').textContent=ready?'Review players assigned to you.':'Player assignments are awaiting academy setup.';
+      const links=ready?await resultOf(client.from('coach_student_relations').select('*').eq('coach_id',currentUser.id)):[];
+      const ids=links.filter(l=>l.active!==false).map(l=>l.player_id);
+      const roster=(table,key='player_id')=>ids.length ? client.from(table).select('*').in(key,ids).throwOnError() : {data:[]};
       const [
         { data: playerData },
         { data: attendanceData },
         { data: perfData },
         { data: sessionData }
       ] = await Promise.all([
-        client.from("profiles").select("*").eq("role", "player"),
-        client.from("attendance").select("*"),
-        client.from("performance_reports").select("*"),
+        roster('profiles','id'), roster('attendance'), roster('performance_reports'),
         client.from("session_plans").select("*").order("date", { ascending: false })
       ]);
 
@@ -1738,9 +1251,10 @@ async function syncCoachDashboardData() {
     }
   }
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const players = db.profiles.filter(p => p.role === "player");
 
+  document.getElementById('feePlayer').replaceChildren(...players.map(p=>new Option(p.name,p.id)));
   // Roster Directory Table
   const rosterTable = document.getElementById("coachStudentRosterTable");
   rosterTable.innerHTML = "";
@@ -1748,11 +1262,11 @@ async function syncCoachDashboardData() {
     players.forEach(p => {
       rosterTable.innerHTML += `
         <tr>
-          <td><strong>${p.name}</strong></td>
-          <td>${p.email}</td>
+          <td><strong>${portalText(p.name)}</strong></td>
+          <td>${portalText(p.email)}</td>
           <td>${p.age || "N/A"}</td>
-          <td>${p.phone || "N/A"}</td>
-          <td>${p.school || "N/A"}</td>
+          <td>${portalText(p.phone || "N/A")}</td>
+          <td>${portalText(p.school || "N/A")}</td>
           <td><button class="btn btn-outline-cyan btn-sm" onclick="quickViewStudent('${p.id}')">Review Profile</button></td>
         </tr>
       `;
@@ -1778,7 +1292,7 @@ async function syncCoachDashboardData() {
   if (alertSelect) alertSelect.innerHTML = "";
 
   players.forEach(p => {
-    const opt = `<option value="${p.id}">${p.name}</option>`;
+    const opt = `<option value="${p.id}">${portalText(p.name)}</option>`;
     if (evalSelect) evalSelect.innerHTML += opt;
     if (certSelect) certSelect.innerHTML += opt;
     if (alertSelect) alertSelect.innerHTML += opt;
@@ -1809,17 +1323,18 @@ async function syncCoachDashboardData() {
 
 async function loadAttendanceRosterList() {
   const date = document.getElementById("attendanceDatePicker").value;
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
-      const { data, error } = await client.from("attendance").select("*").eq("date", date);
+      const ids=liveCache.profiles.map(p=>p.id);
+      const { data, error } = ids.length ? await client.from("attendance").select("*").eq("date", date).in('player_id',ids) : {data:[]};
       if (error) throw error;
       liveCache.attendance = (liveCache.attendance || []).filter(a => a.date !== date).concat(data || []);
     } catch (err) {
       console.error("Error fetching attendance for date:", err);
     }
   }
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const players = db.profiles.filter(p => p.role === "player");
   const attendanceMarkerList = document.getElementById("coachAttendanceMarkerList");
   attendanceMarkerList.innerHTML = "";
@@ -1831,7 +1346,7 @@ async function loadAttendanceRosterList() {
     attendanceMarkerList.innerHTML += `
       <tr>
         <td>${idx + 1}</td>
-        <td><strong>${p.name}</strong></td>
+        <td><strong>${portalText(p.name)}</strong></td>
         <td>
           <label style="cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem;">
             <input type="checkbox" class="attendance-check" data-student-id="${p.id}" ${isPresent ? "checked" : ""}>
@@ -1889,7 +1404,7 @@ async function submitBulkAttendance() {
     });
   });
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       const { error } = await client
@@ -1912,18 +1427,6 @@ async function submitBulkAttendance() {
       console.error("Error saving attendance to Supabase:", err);
       showToast("Error saving attendance: " + err.message, "error");
     }
-  } else {
-    const db = getLocalDB();
-    records.forEach(rec => {
-      const idx = db.attendance.findIndex(a => a.player_id === rec.player_id && a.date === date);
-      if (idx !== -1) {
-        db.attendance[idx] = rec;
-      } else {
-        db.attendance.push(rec);
-      }
-    });
-    saveLocalDB(db);
-    showToast(`Attendance batch saved for ${date}! Topic: ${topic}`, "success");
   }
 }
 
@@ -1938,7 +1441,7 @@ async function handleCoachEvalSubmit(e) {
   const feedback = document.getElementById("evalFeedback").value.trim();
   const date = new Date().toISOString().split("T")[0];
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const existingReport = db.performance_reports.find(r => r.player_id === sId);
 
   const report = {
@@ -2018,7 +1521,7 @@ async function handleCoachEvalSubmit(e) {
     timestamp: new Date().toISOString()
   };
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       // Parallel inserts/upserts
@@ -2055,26 +1558,6 @@ async function handleCoachEvalSubmit(e) {
       console.error("Error saving evaluation to Supabase:", err);
       showToast("Error saving evaluation: " + err.message, "error");
     }
-  } else {
-    // Local DB update
-    const mockDB = getLocalDB();
-
-    const repIdx = mockDB.performance_reports.findIndex(r => r.player_id === sId);
-    if (repIdx !== -1) mockDB.performance_reports[repIdx] = report;
-    else mockDB.performance_reports.push(report);
-
-    const statIdx = mockDB.player_statistics.findIndex(s => s.player_id === sId && s.sport_type === sport);
-    if (statIdx !== -1) mockDB.player_statistics[statIdx] = statObj;
-    else mockDB.player_statistics.push(statObj);
-
-    const fbIdx = mockDB.coach_feedback.findIndex(f => f.player_id === sId);
-    if (fbIdx !== -1) mockDB.coach_feedback[fbIdx] = feedbackObj;
-    else mockDB.coach_feedback.push(feedbackObj);
-
-    mockDB.analytics.push(analyticObj);
-
-    saveLocalDB(mockDB);
-    showToast("Performance report evaluation, statistics, and goals saved and synced!", "success");
   }
 
   // Reset fields
@@ -2091,7 +1574,7 @@ async function handleCoachSessionSubmit(e) {
   const drillsStr = document.getElementById("sessionDrills").value;
   const drills = drillsStr ? drillsStr.split(",").map(d => d.trim()) : [];
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       const newPlan = {
@@ -2113,19 +1596,6 @@ async function handleCoachSessionSubmit(e) {
       console.error("Error creating session plan in Supabase:", err);
       showToast("Error creating session plan: " + err.message, "error");
     }
-  } else {
-    const db = getLocalDB();
-    const newPlan = {
-      id: `plan-${Date.now()}`,
-      coach_id: currentUser.id,
-      title,
-      date,
-      topic,
-      drills
-    };
-    db.session_plans.push(newPlan);
-    saveLocalDB(db);
-    showToast("New training session plan created!", "success");
   }
 
   // Reset Form
@@ -2138,19 +1608,19 @@ async function handleCoachSessionSubmit(e) {
 }
 
 function syncCoachSessionPlansList() {
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const list = document.getElementById("coachSessionPlansList");
   list.innerHTML = "";
 
   if (db.session_plans.length > 0) {
     db.session_plans.forEach(plan => {
-      const drillTags = plan.drills.map(d => `<span class="drill-tag">${d}</span>`).join(" ");
+      const drillTags = plan.drills.map(d => `<span class="drill-tag">${portalText(d)}</span>`).join(" ");
       list.innerHTML += `
         <div class="plan-item-card mb-2">
-          <h4>${plan.title}</h4>
+          <h4>${portalText(plan.title)}</h4>
           <div class="plan-meta">
             <span>📅 Date: ${plan.date}</span>
-            <span>⚾ Topic: ${plan.topic || "General"}</span>
+            <span>⚾ Topic: ${portalText(plan.topic || "General")}</span>
           </div>
           <div class="plan-drills">${drillTags || "<span class='text-muted' style='font-size:0.7rem;'>No drills logged</span>"}</div>
         </div>
@@ -2169,7 +1639,7 @@ async function handleCoachAnnouncementSubmit(e) {
   const content = document.getElementById("announceContent").value.trim();
   const dateStr = new Date().toISOString();
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       const newNotice = {
@@ -2191,19 +1661,6 @@ async function handleCoachAnnouncementSubmit(e) {
       console.error("Error creating notice in Supabase:", err);
       showToast("Error creating notice: " + err.message, "error");
     }
-  } else {
-    const db = getLocalDB();
-    const newNotice = {
-      id: `announce-${Date.now()}`,
-      author_id: currentUser.id,
-      title,
-      target_role: target,
-      content,
-      created_at: dateStr
-    };
-    db.announcements.unshift(newNotice);
-    saveLocalDB(db);
-    showToast("Notice broadcast successfully published!", "success");
   }
 
   // Reset fields
@@ -2220,7 +1677,7 @@ async function handleCoachCertificateSubmit(e) {
   const description = document.getElementById("certDescription").value.trim();
   const date = new Date().toISOString().split("T")[0];
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       const newCert = {
@@ -2242,19 +1699,6 @@ async function handleCoachCertificateSubmit(e) {
       console.error("Error issuing certificate in Supabase:", err);
       showToast("Error issuing certificate: " + err.message, "error");
     }
-  } else {
-    const db = getLocalDB();
-    const newCert = {
-      id: `cert-${Date.now()}`,
-      player_id: sId,
-      title,
-      badge_type: badge,
-      date_issued: date,
-      description
-    };
-    db.certificates.push(newCert);
-    saveLocalDB(db);
-    showToast("Achievement certificate issued to athlete successfully!", "success");
   }
 
   // Reset Form
@@ -2263,202 +1707,12 @@ async function handleCoachCertificateSubmit(e) {
 }
 
 // ==========================================================================
-// D. GENERAL PORTAL MODAL DIALOG FLOWS (UPI PAYMENTS & CERTIFICATES PRINT)
+// D. GENERAL PORTAL MODAL DIALOG FLOWS (CERTIFICATE PRINTING)
 // ==========================================================================
 
-// --- UPI PAYMENT MODAL ---
-let portalAppliedCoupon = null;
-let originalInvoiceAmount = 0;
 
-function openPaymentModal(invoiceId, amount) {
-  document.getElementById("payingInvoiceId").value = invoiceId;
-  document.getElementById("upiTxnId").value = "";
-  
-  portalAppliedCoupon = null;
-  originalInvoiceAmount = parseFloat(amount) || 0;
-  
-  const couponInput = document.getElementById("portalCouponCode");
-  if (couponInput) couponInput.value = "";
-  
-  const msgEl = document.getElementById("portalCouponMessage");
-  if (msgEl) {
-    msgEl.style.display = "none";
-    msgEl.textContent = "";
-  }
-  
-  updatePortalPaymentDisplay(originalInvoiceAmount);
-  document.getElementById("paymentModal").style.display = "flex";
-}
-
-function closePaymentModal() {
-  document.getElementById("paymentModal").style.display = "none";
-}
-
-async function confirmPayment(e) {
-  e.preventDefault();
-  const invId = document.getElementById("payingInvoiceId").value;
-  const txnId = document.getElementById("upiTxnId").value.trim();
-
-  if (txnId.length < 6) {
-    showToast("Invalid transaction ID reference. Must be a valid receipt code.", "error");
-    return;
-  }
-
-  const discountAmount = portalAppliedCoupon ? Math.round(originalInvoiceAmount * (portalAppliedCoupon.discountPercent / 100)) : 0;
-  const finalPaidAmount = originalInvoiceAmount - discountAmount;
-
-  if (!isMockSession) {
-    try {
-      const client = window.supabaseClient;
-      const { error } = await client
-        .from("payment_history")
-        .update({ status: "paid" })
-        .eq("id", invId);
-      if (error) throw error;
-
-      // Log coupon usage in database
-      if (portalAppliedCoupon) {
-        let couponId = portalAppliedCoupon.id;
-        
-        // Fetch coupon ID if not present
-        const { data: couponData } = await client
-          .from("coupon_codes")
-          .select("id, uses_count")
-          .eq("code", portalAppliedCoupon.code)
-          .maybeSingle();
-
-        if (couponData) {
-          couponId = couponData.id;
-          // Increment claims
-          await client
-            .from("coupon_codes")
-            .update({ uses_count: couponData.uses_count + 1 })
-            .eq("id", couponData.id);
-
-          await client
-            .from("coupon_usage")
-            .insert([{
-              coupon_id: couponId,
-              user_id: currentUser ? currentUser.id : null,
-              applied_to: 'academy',
-              reference_id: invId,
-              discount_amount: discountAmount
-            }]);
-        }
-      }
-
-      const idx = liveCache.payment_history.findIndex(p => p.id === invId);
-      let amount = finalPaidAmount;
-      let invoiceNum = "INV";
-      if (idx !== -1) {
-        liveCache.payment_history[idx].status = "paid";
-        amount = liveCache.payment_history[idx].amount - discountAmount;
-        invoiceNum = liveCache.payment_history[idx].invoice_number;
-      }
-      showToast("UPI Transaction reference logged. Invoice status updated to Paid in Supabase!", "success");
-      closePaymentModal();
-
-      // Write audit log
-      if (window.writeAuditLog) {
-        await window.writeAuditLog(null, 'payment_confirm', 'user', {
-          invoice_id: invId,
-          invoice_number: invoiceNum,
-          amount: amount,
-          txn_id: txnId,
-          user_id: currentUser.id,
-          coupon_applied: portalAppliedCoupon ? portalAppliedCoupon.code : null,
-          discount_amount: discountAmount
-        });
-      }
-
-      // Dispatch real-time payment notification
-      if (window.NotificationDispatcher) {
-        await window.NotificationDispatcher.dispatch({
-          userId: currentUser.id,
-          type: 'payment_confirmation',
-          title: 'Payment Confirmed',
-          message: `Your payment of INR ${amount} for Invoice ${invoiceNum} has been verified. Reference TXN ID: ${txnId}`,
-          channels: ['push', 'whatsapp', 'email'],
-          profileDetails: {
-            name: currentUser.name,
-            phone: currentUser.phone || "+919731134665",
-            email: currentUser.email
-          },
-          bookingDetails: {
-            invoice: invoiceNum,
-            amount: amount
-          }
-        });
-      }
-
-      // Reload active user dashboard
-      if (currentUser.role === "player") {
-        await syncPlayerDashboardData(currentUser.id);
-      } else if (currentUser.role === "parent") {
-        await parentSelectStudent();
-      }
-    } catch (err) {
-      console.error("Error performing payment in Supabase:", err);
-      showToast("Error updating invoice: " + err.message, "error");
-    }
-    return;
-  }
-
-  const db = getLocalDB();
-  const idx = db.payment_history.findIndex(p => p.id === invId);
-  if (idx !== -1) {
-    db.payment_history[idx].status = "paid";
-    const amount = finalPaidAmount;
-    const invoiceNum = db.payment_history[idx].invoice_number;
-    saveLocalDB(db);
-    showToast("UPI Transaction reference logged. Invoice status updated to Paid!", "success");
-    closePaymentModal();
-
-    // Write audit log
-    if (window.writeAuditLog) {
-      window.writeAuditLog(null, 'payment_confirm', 'user', {
-        invoice_id: invId,
-        invoice_number: invoiceNum,
-        amount: amount,
-        txn_id: txnId,
-        user_id: currentUser.id,
-        coupon_applied: portalAppliedCoupon ? portalAppliedCoupon.code : null,
-        discount_amount: discountAmount
-      });
-    }
-
-    // Dispatch local notification
-    if (window.NotificationDispatcher) {
-      window.NotificationDispatcher.dispatch({
-        userId: currentUser.id,
-        type: 'payment_confirmation',
-        title: 'Payment Confirmed',
-        message: `Your payment of INR ${amount} for Invoice ${invoiceNum} has been verified. Reference TXN ID: ${txnId}`,
-        channels: ['push', 'whatsapp', 'email'],
-        profileDetails: {
-          name: currentUser.name,
-          phone: currentUser.phone || "+919731134665",
-          email: currentUser.email
-        },
-        bookingDetails: {
-          invoice: invoiceNum,
-          amount: amount
-        }
-      });
-    }
-
-    // Reload active user dashboard
-    if (currentUser.role === "player") {
-      syncPlayerDashboardData(currentUser.id);
-    } else if (currentUser.role === "parent") {
-      parentSelectStudent();
-    }
-  }
-}
-
-// --- CERTIFICATES GENERATION & PRINT MODAL ---
 function openCertificateModal(certId) {
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const cert = db.certificates.find(c => c.id === certId);
   if (!cert) return;
 
@@ -2477,13 +1731,13 @@ function openCertificateModal(certId) {
     <h1 class="cert-main-title">RENEGADES SPORTS ARENA</h1>
     <h3 class="cert-subtitle">Certificate of Athletic Achievement</h3>
     <p class="cert-present">This credential is proudly presented to</p>
-    <div class="cert-recipient">${student.name}</div>
-    <p class="cert-text">For outstanding performance and technical mastery in securing the <strong>${cert.title}</strong>, demonstrating dedication, sportsmanship, and elite athletic standard during training sessions.</p>
+    <div class="cert-recipient">${portalText(student.name)}</div>
+    <p class="cert-text">For outstanding performance and technical mastery in securing the <strong>${portalText(cert.title)}</strong>, demonstrating dedication, sportsmanship, and elite athletic standard during training sessions.</p>
     
     <div class="cert-footer-row">
       <div class="cert-sig-box">
         <img src="https://images.squarespace-cdn.com/content/v1/5be08a5cb27e3943fcf3e1d6/1541819777265-F6R1SMR2Q474S3B5V1M7/Signature.png" class="cert-sig-img" alt="Coach Signature">
-        <strong>Rahul Dravid</strong><br>Head Coach
+        <strong>Renegades Sports Arena</strong><br>Head Coach
       </div>
       <div class="cert-badge-box">
         <div class="cert-badge-sticker">${badgeEmoji}</div>
@@ -2543,7 +1797,7 @@ function toggleParentSport(sport) {
 }
 
 function syncSportStatsView(role, sport) {
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   let studentId = "";
 
   if (role === "player") {
@@ -2615,7 +1869,7 @@ async function loadStudentStatsForCoach() {
   const sId = document.getElementById("evalStudentSelect").value;
   if (!sId) return;
 
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       const [
@@ -2633,7 +1887,7 @@ async function loadStudentStatsForCoach() {
     }
   }
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const performance = db.performance_reports.find(p => p.player_id === sId) || {
     batting: 5, bowling: 5, fielding: 5, fitness: 5, feedback: ""
   };
@@ -2667,7 +1921,7 @@ function applyAlertTemplate() {
   const template = document.getElementById("alertTemplateSelector").value;
   const studentSelect = document.getElementById("alertStudentSelect");
   const studentId = studentSelect ? studentSelect.value : "";
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const student = db.profiles.find(p => p.id === studentId) || { name: "Virat Kohli" };
 
   let subject = "";
@@ -2676,19 +1930,19 @@ function applyAlertTemplate() {
   switch (template) {
     case "tournament_alert":
       subject = "🏆 Academy Tournament Registration Open";
-      body = `Hi ${student.name}, registrations for the upcoming RSA Winter Championship U-15 tournament are now open! Please secure your team slot in the portal.`;
+      body = `Hi ${portalText(student.name)}, registrations for the upcoming RSA Winter Championship U-15 tournament are now open! Please secure your team slot in the portal.`;
       break;
     case "match_reminder":
       subject = "🏏 Upcoming Match Schedule";
-      body = `Hello ${student.name}, you have a match scheduled this Saturday at 8:00 AM on Ground A. Please report to the academy in full uniform by 7:15 AM.`;
+      body = `Hello ${portalText(student.name)}, you have a match scheduled this Saturday at 8:00 AM on Ground A. Please report to the academy in full uniform by 7:15 AM.`;
       break;
     case "fee_reminder":
       subject = "💳 Outstanding Fee Invoice Reminder";
-      body = `Dear Parent, the training fee invoice of INR 1,500 for ${student.name} is outstanding. Please clear it via the portal UPI gateway.`;
+      body = `Dear Parent, please review the fee balance for ${portalText(student.name)} in the academy portal.`;
       break;
     case "attendance_alert":
       subject = "⚠️ Low Attendance Warning Alert";
-      body = `Attention: ${student.name}'s attendance has dropped below 75% this month. Consistent presence is critical for development.`;
+      body = `Attention: ${portalText(student.name)}'s attendance has dropped below 75% this month. Consistent presence is critical for development.`;
       break;
     case "session_update":
       subject = "📅 Training Session Rescheduled";
@@ -2700,15 +1954,15 @@ function applyAlertTemplate() {
       break;
     case "birthday_wish":
       subject = "🎂 Happy Birthday from RSA!";
-      body = `Wishing a very Happy Birthday to our star player ${student.name}! Keep shining and training hard!`;
+      body = `Wishing a very Happy Birthday to our star player ${portalText(student.name)}! Keep shining and training hard!`;
       break;
     case "achievement_certificate":
       subject = "🥇 Performance Badge Certificate Achievement";
-      body = `Fantastic news! A new rank certificate has been issued for ${student.name} in the certificates panel. View and print it now.`;
+      body = `Fantastic news! A new rank certificate has been issued for ${portalText(student.name)} in the certificates panel. View and print it now.`;
       break;
     case "performance_report":
       subject = "📈 Performance Evaluation Report Published";
-      body = `Coach Rahul Dravid has published the monthly performance assessment report for ${student.name}. Access stats in the dashboard.`;
+      body = `Academy coach has published the monthly performance assessment report for ${portalText(student.name)}. Access stats in the dashboard.`;
       break;
     case "emergency_announcement":
       subject = "🚨 Emergency Weather Academy Closure Notice";
@@ -2720,7 +1974,7 @@ function applyAlertTemplate() {
   document.getElementById("alertBodyInput").value = body;
 }
 
-async function dispatchSimulatedNotification(e) {
+async function dispatchCoachAlert(e) {
   e.preventDefault();
   const studentId = document.getElementById("alertStudentSelect").value;
   const title = document.getElementById("alertTitleInput").value.trim();
@@ -2746,333 +2000,77 @@ async function dispatchSimulatedNotification(e) {
   if (chkEmail) channels.push("email");
   if (chkPush) channels.push("push");
 
-  const db = isMockSession ? getLocalDB() : liveCache;
-  const student = db.profiles.find(p => p.id === studentId) || {};
-
-  if (window.NotificationDispatcher) {
-    await window.NotificationDispatcher.dispatch({
-      userId: studentId,
-      type: templateType,
-      title: title,
-      message: body,
-      channels: channels,
-      profileDetails: {
-        name: student.name,
-        phone: student.phone || "+919731134665",
-        email: student.email
-      }
-    });
-
-    if (currentUser && currentUser.id === studentId) {
-      await syncNotificationsList(currentUser.role, currentUser.id);
-    }
-  }
-
-  // Clear inputs
-  document.getElementById("alertTitleInput").value = "";
-  document.getElementById("alertBodyInput").value = "";
+  const button=e.target.querySelector('button[type=submit]');
+  button.disabled=true;
+  try {
+    await resultOf(window.supabaseClient.rpc('portal_alert',{
+      student:studentId,kind:templateType,subject:title,body,channels
+    }));
+    showToast('Alert saved. External delivery is pending.', 'success');
+    e.target.reset();
+  } catch(error){showToast(error.message,'error');}
+  finally{button.disabled=false;}
 }
 
-async function syncNotificationsList(role, userId) {
-  if (!isMockSession) {
-    try {
-      const client = window.supabaseClient;
-      let data = [];
-      if (role === "player") {
-        const { data: nData } = await client.from("notifications").select("*").eq("user_id", userId);
-        data = nData || [];
-      } else {
-        const { data: rels } = await client.from("parent_student_relations").select("player_id").eq("parent_id", userId);
-        const childIds = (rels || []).map(r => r.player_id);
-        const userIds = [userId, ...childIds];
-        const { data: nData } = await client.from("notifications").select("*").in("user_id", userIds);
-        data = nData || [];
-      }
-      liveCache.notifications = data;
-    } catch (err) {
-      console.error("Error fetching live notifications:", err);
+let inboxRequest=0;
+const unread=n=>!n.is_read || n.status==='unread';
+async function refreshInbox(){
+  if(!currentUser) return;
+  const {role,id}=currentUser;
+  const request=++inboxRequest;
+  try{
+    const ids=[id];
+    if(role==='parent') ids.push(...liveCache.parent_student_relations.filter(r=>r.parent_id===id && r.active!==false).map(r=>r.player_id));
+    const rows=await resultOf(window.supabaseClient.from('notifications').select('*').in('user_id',ids).order('created_at',{ascending:false}));
+    if(request!==inboxRequest || currentUser?.id!==id) return;
+    liveCache.notifications=rows;
+    const count=rows.filter(unread).length;
+    for(const key of ['headerNotificationBadge',role+'UnreadCount']){
+      const badge=document.getElementById(key);
+      if(badge){badge.textContent=count; badge.style.display=count?'inline-block':'none';}
     }
-  }
-
-  const db = isMockSession ? getLocalDB() : liveCache;
-  let notifications = [];
-
-  if (role === "player") {
-    notifications = db.notifications.filter(n => n.user_id === userId);
-  } else {
-    // Parent sees notifications for parent profile + linked child profiles
-    const relations = db.parent_student_relations.filter(r => r.parent_id === userId);
-    const childIds = relations.map(r => r.player_id);
-    const targetUserIds = [userId, ...childIds];
-    notifications = db.notifications.filter(n => targetUserIds.includes(n.user_id));
-  }
-
-  // Sort descending
-  notifications.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-  const listElement = document.getElementById(role === "player" ? "playerNotificationsList" : "parentNotificationsList");
-  if (!listElement) return;
-
-  listElement.innerHTML = "";
-
-  if (notifications.length > 0) {
-    notifications.forEach(n => {
-      let borderClass = "border-left-push";
-      let channelIcon = "🔔";
-      if (n.channel === "whatsapp") {
-        borderClass = "border-left-whatsapp";
-        channelIcon = "💬";
-      } else if (n.channel === "email") {
-        borderClass = "border-left-email";
-        channelIcon = "✉️";
-      }
-
-      let readButton = "";
-      if (n.status === "unread") {
-        readButton = `<button class="btn btn-outline-cyan btn-sm mt-2" style="font-size: 0.75rem; padding: 0.25rem 0.6rem;" onclick="markNotificationRead('${role}', '${n.id}')">Mark as Read</button>`;
-      } else {
-        readButton = `<span class="text-success mt-2" style="font-size:0.75rem; font-weight:bold; display:block;">Read ✓</span>`;
-      }
-
-      const isUnread = n.status === "unread" ? "unread" : "";
-
-      listElement.innerHTML += `
-        <div class="notification-card ${isUnread} ${borderClass}">
-          <div class="notification-meta">
-            <span class="channel-tag">${channelIcon} ${n.channel.toUpperCase()}</span>
-            <span>${new Date(n.created_at).toLocaleString()}</span>
-          </div>
-          <h4 class="notification-title">${n.title}</h4>
-          <p class="notification-msg">${n.message}</p>
-          ${readButton}
-        </div>
-      `;
-    });
-  } else {
-    listElement.innerHTML = `<p class="text-center text-muted p-4">No notification alerts in your inbox.</p>`;
-  }
-
-  await updateUnreadNotificationsBadge(role, userId);
-}
-
-async function markNotificationRead(role, notId) {
-  if (!isMockSession) {
-    try {
-      const client = window.supabaseClient;
-      const { error } = await client
-        .from("notifications")
-        .update({ status: "read", is_read: true })
-        .eq("id", notId);
-      if (error) throw error;
-      const idx = liveCache.notifications.findIndex(n => n.id === notId);
-      if (idx !== -1) {
-        liveCache.notifications[idx].status = "read";
-        liveCache.notifications[idx].is_read = true;
-      }
-      showToast("Notification marked as read.", "success");
-      await syncNotificationsList(role, currentUser.id);
-      await syncHeaderNotifications(currentUser.id, role);
-    } catch (err) {
-      console.error("Error marking notification read:", err);
-      showToast("Error updating notification status.", "error");
-    }
-    return;
-  }
-
-  const db = getLocalDB();
-  const idx = db.notifications.findIndex(n => n.id === notId);
-  if (idx !== -1) {
-    db.notifications[idx].status = "read";
-    db.notifications[idx].is_read = true;
-    saveLocalDB(db);
-    showToast("Notification marked as read.", "success");
-    await syncNotificationsList(role, currentUser.id);
-    await syncHeaderNotifications(currentUser.id, role);
-  }
-}
-
-async function updateUnreadNotificationsBadge(role, userId) {
-  if (!isMockSession) {
-    try {
-      const client = window.supabaseClient;
-      let data = [];
-      if (role === "player") {
-        const { data: nData } = await client.from("notifications").select("*").eq("user_id", userId);
-        data = nData || [];
-      } else {
-        const { data: rels } = await client.from("parent_student_relations").select("player_id").eq("parent_id", userId);
-        const childIds = (rels || []).map(r => r.player_id);
-        const userIds = [userId, ...childIds];
-        const { data: nData } = await client.from("notifications").select("*").in("user_id", userIds);
-        data = nData || [];
-      }
-      liveCache.notifications = data;
-    } catch (err) {
-      console.error("Error fetching live notifications for badge:", err);
-    }
-  }
-
-  const db = isMockSession ? getLocalDB() : liveCache;
-  let notifications = [];
-
-  if (role === "player") {
-    notifications = db.notifications.filter(n => n.user_id === userId);
-  } else {
-    const relations = db.parent_student_relations.filter(r => r.parent_id === userId);
-    const childIds = relations.map(r => r.player_id);
-    const targetUserIds = [userId, ...childIds];
-    notifications = db.notifications.filter(n => targetUserIds.includes(n.user_id));
-  }
-
-  const unreadCount = notifications.filter(n => n.status === "unread" || n.is_read === false).length;
-  const badge = document.getElementById(role === "player" ? "playerUnreadCount" : "parentUnreadCount");
-  if (badge) {
-    if (unreadCount > 0) {
-      badge.textContent = unreadCount;
-      badge.style.display = "inline-block";
-    } else {
-      badge.style.display = "none";
-    }
-  }
-}
-
-async function markAllNotificationsAsRead() {
-  if (!currentUser) return;
-  const role = currentUser.role;
-  const userId = currentUser.id;
-
-  if (!isMockSession) {
-    try {
-      const client = window.supabaseClient;
-
-      let query;
-      if (role === "player") {
-        query = client.from("notifications").update({ status: "read", is_read: true }).eq("user_id", userId);
-      } else {
-        const { data: rels } = await client.from("parent_student_relations").select("player_id").eq("parent_id", userId);
-        const childIds = (rels || []).map(r => r.player_id);
-        const userIds = [userId, ...childIds];
-        query = client.from("notifications").update({ status: "read", is_read: true }).in("user_id", userIds);
-      }
-
-      const { error } = await query;
-      if (error) throw error;
-
-      liveCache.notifications.forEach(n => {
-        n.status = "read";
-        n.is_read = true;
-      });
-
-      showToast("All notifications marked as read.", "success");
-
-      await syncNotificationsList(role, userId);
-      await syncHeaderNotifications(userId, role);
-    } catch (err) {
-      console.error("Error marking all notifications read:", err);
-      showToast("Error updating notifications.", "error");
-    }
-  } else {
-    const db = getLocalDB();
-    db.notifications.forEach(n => {
-      if (role === "player") {
-        if (n.user_id === userId) {
-          n.status = "read";
-          n.is_read = true;
+    for(const key of ['headerNotificationList',role+'NotificationsList']){
+      const box=document.getElementById(key);
+      if(!box) continue;
+      box.textContent=rows.length?'':'No notifications.';
+      for(const n of (key==='headerNotificationList'?rows.slice(0,5):rows)){
+        const card=document.createElement('article');
+        card.className='notification-card'+(unread(n)?' unread':'');
+        card.innerHTML=`<small>${portalText(n.channel)} · ${new Date(n.created_at).toLocaleString()}</small>
+          <h4>${portalText(n.title)}</h4><p>${portalText(n.message)}</p>`;
+        if(unread(n)){
+          const button=document.createElement('button');
+          button.className='btn btn-outline-orange';
+          button.textContent='Mark as Read';
+          button.onclick=()=>markNotificationRead(role,n.id);
+          card.append(button);
         }
-      } else {
-        const relations = db.parent_student_relations.filter(r => r.parent_id === userId);
-        const childIds = relations.map(r => r.player_id);
-        const targetUserIds = [userId, ...childIds];
-        if (targetUserIds.includes(n.user_id)) {
-          n.status = "read";
-          n.is_read = true;
-        }
+        box.append(card);
       }
-    });
-    saveLocalDB(db);
-    showToast("All notifications marked as read.", "success");
-    await syncNotificationsList(role, userId);
-    await syncHeaderNotifications(userId, role);
-  }
-}
-
-async function syncHeaderNotifications(userId, role) {
-  if (!isMockSession) {
-    try {
-      const client = window.supabaseClient;
-      let data = [];
-      if (role === "player") {
-        const { data: nData } = await client.from("notifications").select("*").eq("user_id", userId);
-        data = nData || [];
-      } else {
-        const { data: rels } = await client.from("parent_student_relations").select("player_id").eq("parent_id", userId);
-        const childIds = (rels || []).map(r => r.player_id);
-        const userIds = [userId, ...childIds];
-        const { data: nData } = await client.from("notifications").select("*").in("user_id", userIds);
-        data = nData || [];
-      }
-      liveCache.notifications = data;
-    } catch (err) {
-      console.error("Error fetching live notifications for header:", err);
     }
-  }
-
-  const db = isMockSession ? getLocalDB() : liveCache;
-  let notifications = [];
-
-  if (role === "player") {
-    notifications = db.notifications.filter(n => n.user_id === userId);
-  } else {
-    const relations = db.parent_student_relations.filter(r => r.parent_id === userId);
-    const childIds = relations.map(r => r.player_id);
-    const targetUserIds = [userId, ...childIds];
-    notifications = db.notifications.filter(n => targetUserIds.includes(n.user_id));
-  }
-
-  // Sort descending
-  notifications.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-  // Update badge count
-  const unreadNotifications = notifications.filter(n => n.is_read === false || n.status === "unread");
-  const unreadCount = unreadNotifications.length;
-
-  const badge = document.getElementById("headerNotificationBadge");
-  if (badge) {
-    if (unreadCount > 0) {
-      badge.textContent = unreadCount;
-      badge.style.display = "block";
-    } else {
-      badge.style.display = "none";
-    }
-  }
-
-  // Populate list
-  const listElement = document.getElementById("headerNotificationList");
-  if (!listElement) return;
-
-  listElement.innerHTML = "";
-
-  // Render recent 5 notifications
-  const recentNotifs = notifications.slice(0, 5);
-
-  if (recentNotifs.length > 0) {
-    recentNotifs.forEach(n => {
-      const isUnreadStatus = (n.is_read === false || n.status === "unread") ? "background: rgba(255, 107, 0, 0.05); font-weight: bold;" : "";
-      listElement.innerHTML += `
-        <div style="padding: 0.75rem; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.2s; ${isUnreadStatus}">
-          <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.25rem;">
-            <span>🔔 ${n.type.toUpperCase().replace('_', ' ')}</span>
-            <span>${new Date(n.created_at).toLocaleDateString()}</span>
-          </div>
-          <h5 style="margin: 0; font-size: 0.85rem; color: #fff;">${n.title}</h5>
-          <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: var(--text-secondary); line-height: 1.4;">${n.message}</p>
-        </div>
-      `;
-    });
-  } else {
-    listElement.innerHTML = `<p style="text-align: center; color: var(--text-muted); font-size: 0.75rem; padding: 1rem; margin: 0;">No notifications.</p>`;
-  }
+  }catch(error){showToast('Could not refresh notifications. '+error.message,'error');}
 }
+const syncNotificationsList=refreshInbox, syncHeaderNotifications=refreshInbox, updateUnreadNotificationsBadge=refreshInbox;
+window.syncNotificationsList=refreshInbox;
+let marking=false;
+async function markNotificationRead(role,one){
+  if(marking || !currentUser || role!==currentUser.role) return;
+  marking=true;
+  try{
+    const ids=liveCache.notifications.filter(n=>unread(n) && (!one || n.id===one)).map(n=>n.id);
+    if(!ids.length) return;
+    for(let i=0;i<ids.length;i+=80){
+      const batch=ids.slice(i,i+80);
+      const updated=await resultOf(window.supabaseClient.from('notifications').update({status:'read',is_read:true})
+        .in('id',batch).select('id,status,is_read'));
+      if(updated.length!==batch.length || updated.some(unread)) throw new Error('Some notifications could not be marked as read.');
+    }
+    showToast('Marked as read.','success');
+  }catch(error){showToast(error.message,'error');}
+  finally{marking=false;await refreshInbox();}
+}
+function markAllNotificationsAsRead(){return markNotificationRead(currentUser?.role);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) refreshInbox();});
 
 // Bind to window to allow notifications dispatcher to access
 window.syncHeaderNotifications = syncHeaderNotifications;
@@ -3082,7 +2080,7 @@ window.markAllNotificationsAsRead = markAllNotificationsAsRead;
 // H. STATEFUL ATHLETIC GOALS SETTINGS
 // ==========================================================================
 async function toggleGoalCompletion(playerId, idx, checked) {
-  if (!isMockSession) {
+  {
     try {
       const client = window.supabaseClient;
       const feedback = liveCache.coach_feedback.find(f => f.player_id === playerId);
@@ -3098,41 +2096,23 @@ async function toggleGoalCompletion(playerId, idx, checked) {
           feedback.goals_completed = feedback.goals_completed.filter(i => i !== idx);
         }
 
-        const { error } = await client
-          .from("coach_feedback")
-          .update({ goals_completed: feedback.goals_completed })
-          .eq("id", feedback.id);
+        const { error } = currentUser.portal_revision===1
+          ? await client.rpc('portal_goal',{feedback_id:feedback.id,goal_index:idx,completed:checked})
+          : await client.from('coach_feedback').update({goals_completed:feedback.goals_completed}).eq('id',feedback.id).select('id').single();
         if (error) throw error;
         showToast("Goal challenge status updated in Supabase!", "success");
         await syncPlayerDashboardData(playerId);
       }
     } catch (err) {
       console.error("Error updating goal completion in Supabase:", err);
+      await syncPlayerDashboardData(playerId);
       showToast("Error updating goal status.", "error");
     }
     return;
   }
 
-  const db = getLocalDB();
-  const feedback = db.coach_feedback.find(f => f.player_id === playerId);
-  if (feedback) {
-    if (!feedback.goals_completed) {
-      feedback.goals_completed = [];
-    }
-    if (checked) {
-      if (!feedback.goals_completed.includes(idx)) {
-        feedback.goals_completed.push(idx);
-      }
-    } else {
-      feedback.goals_completed = feedback.goals_completed.filter(i => i !== idx);
-    }
-    saveLocalDB(db);
-    showToast("Goal challenge status updated!", "success");
-    syncPlayerDashboardData(playerId);
-  }
 }
 
-// ==========================================================================
 // I. CUSTOM CANVAS DATA DRAWINGS (LINE & BAR GRAPHS)
 // ==========================================================================
 function renderFitnessChart(canvasId, playerId) {
@@ -3142,7 +2122,7 @@ function renderFitnessChart(canvasId, playerId) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const logs = db.analytics.filter(a => a.player_id === playerId);
   const weights = logs.filter(a => a.metric_name === "fitness_weight_kg").sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
   const sprints = logs.filter(a => a.metric_name === "fitness_sprint_sec").sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
@@ -3152,11 +2132,10 @@ function renderFitnessChart(canvasId, playerId) {
   let dates = weights.map(w => w.timestamp);
 
   if (weightData.length === 0) {
-    weightData = [68, 67.5, 67, 66.8];
-    sprintData = [7.4, 7.2, 7.1, 6.9];
-    dates = ["2026-06-01", "2026-06-05", "2026-06-10", "2026-06-12"];
+    ctx.fillStyle=getComputedStyle(document.body).color;
+    ctx.fillText('No training records yet',16,28);
+    return;
   }
-
   // Draw Grid
   ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
   ctx.lineWidth = 1;
@@ -3246,17 +2225,15 @@ function renderAttendanceChart(canvasId, playerId) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const reports = db.attendance_reports.filter(r => r.player_id === playerId).sort((a, b) => new Date(a.month) - new Date(b.month));
 
   let data = reports;
   if (data.length === 0) {
-    data = [
-      { month: "2026-05-01", total_sessions: 12, present_sessions: 11, absent_sessions: 0, excused_sessions: 1, percentage: 91.6 },
-      { month: "2026-06-01", total_sessions: 4, present_sessions: 3, absent_sessions: 1, excused_sessions: 0, percentage: 75.0 }
-    ];
+    ctx.fillStyle=getComputedStyle(document.body).color;
+    ctx.fillText('No training records yet',16,28);
+    return;
   }
-
   // Draw Grid
   ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
   ctx.lineWidth = 1;
@@ -3322,7 +2299,7 @@ function renderCoachTeamStatsChart() {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const players = db.profiles.filter(p => p.role === "player");
 
   const ratings = players.map(p => {
@@ -3395,57 +2372,33 @@ function renderCoachTeamStatsChart() {
 // ==========================================================================
 // J. TOURNAMENTS PERFORMANCE STANDINGS
 // ==========================================================================
-function syncCoachTournamentStats() {
-  const select = document.getElementById("coachTournamentSelector");
-  if (!select) return;
-
-  const activeTournaments = [
-    { id: "t-1", name: "RSA Winter League Championship U-15", sport: "Cricket" },
-    { id: "t-2", name: "Major League Baseball Youth Pathway India", sport: "Baseball" }
-  ];
-
-  const tournamentTeams = {
-    "t-1": [
-      { name: "RSA Renegades", played: 6, won: 5, lost: 1, ratio: "83.3%" },
-      { name: "HSR Hawks", played: 6, won: 4, lost: 2, ratio: "66.7%" },
-      { name: "Indiranagar Invaders", played: 6, won: 2, lost: 4, ratio: "33.3%" },
-      { name: "Whitefield Warriors", played: 6, won: 1, lost: 5, ratio: "16.7%" }
-    ],
-    "t-2": [
-      { name: "RSA Renegades Baseball", played: 8, won: 7, lost: 1, ratio: "87.5%" },
-      { name: "Mumbai Sluggers", played: 8, won: 5, lost: 3, ratio: "62.5%" },
-      { name: "Delhi Blue Jays", played: 8, won: 3, lost: 5, ratio: "37.5%" },
-      { name: "Bangalore Red Sox", played: 8, won: 1, lost: 7, ratio: "12.5%" }
-    ]
-  };
-
-  // Populate Selector if empty
-  if (select.innerHTML.trim() === "") {
-    activeTournaments.forEach(t => {
-      select.innerHTML += `<option value="${t.id}">${t.name} (${t.sport})</option>`;
-    });
-  }
-
-  const selectedTourney = select.value || "t-1";
-  const standings = tournamentTeams[selectedTourney] || [];
-  const tbody = document.getElementById("coachTournamentStandingsBody");
-  if (tbody) {
-    tbody.innerHTML = "";
-    standings.forEach(team => {
-      tbody.innerHTML += `
-        <tr>
-          <td><strong>${team.name}</strong></td>
-          <td>${team.played}</td>
-          <td>${team.won}</td>
-          <td>${team.lost}</td>
-          <td><span class="badge-status paid">${team.ratio}</span></td>
-        </tr>
-      `;
-    });
-  }
+async function syncCoachTournamentStats() {
+  const select=document.getElementById('coachTournamentSelector');
+  const tbody=document.getElementById('coachTournamentStandingsBody');
+  if(!select || !tbody) return;
+  try{
+    if(!select.options.length){
+      const tournaments=await resultOf(window.supabaseClient.from('tournaments').select('id,name'));
+      for(const t of tournaments) select.add(new Option(t.name,t.id));
+    }
+    const id=select.value;
+    tbody.innerHTML='<tr><td colspan="5">No standings available.</td></tr>';
+    if(!id) return;
+    const [teams,games]=await Promise.all(['teams','fixtures'].map(t=>resultOf(window.supabaseClient.from(t).select('*').eq('tournament_id',id))));
+    if(!games.length) return;
+    const scores=await resultOf(window.supabaseClient.from('results').select('fixture_id,winner_id').in('fixture_id',games.map(g=>g.id)));
+    if(select.value!==id || !scores.length) return;
+    tbody.replaceChildren();
+    for(const team of teams) {
+      const played=scores.filter(score=>games.some(g=>g.id===score.fixture_id && [g.team_a_id,g.team_b_id].includes(team.id)));
+      const wins=played.filter(score=>score.winner_id===team.id).length;
+      const losses=played.filter(score=>score.winner_id && score.winner_id!==team.id).length;
+      const row=tbody.insertRow();
+      for(const value of [team.name,played.length,wins,losses,played.length?Math.round(100*wins/played.length)+'%':'—']) row.insertCell().textContent=value;
+    }
+  }catch(err){showToast(err.message,'error');}
 }
 
-// ==========================================================================
 // K. PERFORMANCE COMPARATIVE BENCHMARKING
 // ==========================================================================
 function updatePlayerComparison() {
@@ -3457,7 +2410,7 @@ function updateParentComparison() {
 }
 
 function updateRoleComparison(role) {
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   let studentId = "";
 
   if (role === "player") {
@@ -3518,7 +2471,7 @@ function updateRoleComparison(role) {
 // L. DEVELOPMENT REPORT PLAIN-TEXT DIGEST DOWNLOADS
 // ==========================================================================
 function downloadDevelopmentReport(role) {
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   let studentId = "";
 
   if (role === "player") {
@@ -3545,9 +2498,9 @@ RENEGADES SPORTS ARENA - MONTHLY DEVELOPMENT REPORT
 =====================================================
 Student Name: ${student ? student.name : 'N/A'}
 Role: Athlete Profile (Level 1)
-Report Month: June 2026
-Published By: Coach Rahul Dravid
-Date: June 12, 2026
+Report Month: Current records
+Published By: Academy coach
+Date: ${academyDate()}
 
 TECHNICAL ASSESSMENTS (Scale 0 - 10)
 -----------------------------------------------------
@@ -3579,7 +2532,7 @@ Renegades Sports Arena - Developing Elite Sports Talent
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `RSA_Development_Report_${student ? student.name.replace(/\s+/g, '_') : 'Athlete'}_June2026.txt`;
+  link.download = `RSA_Development_Report_${student ? student.name.replace(/\s+/g, '_') : 'Athlete'}_${academyDate()}.txt`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -3592,67 +2545,14 @@ Renegades Sports Arena - Developing Elite Sports Talent
 // ==========================================================================
 
 function getPlayerName(playerId) {
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const profile = db.profiles ? db.profiles.find(p => p.id === playerId || p.user_id === playerId) : null;
   return profile ? profile.name : `Player (${playerId.substring(0, 4)})`;
-}
-
-function generateMockQRCodeSVG(data) {
-  const size = 21;
-  const grid = Array(size).fill().map(() => Array(size).fill(0));
-  
-  const setFinderPattern = (row, col) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        if (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) {
-          grid[row + r][col + c] = 1;
-        }
-      }
-    }
-  };
-  
-  setFinderPattern(0, 0); // Top-Left
-  setFinderPattern(0, size - 7); // Top-Right
-  setFinderPattern(size - 7, 0); // Bottom-Left
-  
-  let hash = 0;
-  for (let i = 0; i < data.length; i++) {
-    hash = data.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const isFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
-      if (!isFinder) {
-        const bit = ((hash >> (r * c)) & 1) ^ (((r + c) % 2) === 0 ? 1 : 0);
-        grid[r][c] = bit;
-      }
-    }
-  }
-  
-  const boxSize = 10;
-  let paths = "";
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (grid[r][c] === 1) {
-        paths += `M${c * boxSize},${r * boxSize} h${boxSize} v${boxSize} h-${boxSize} z `;
-      }
-    }
-  }
-  
-  return `
-    <svg viewBox="0 0 ${size * boxSize} ${size * boxSize}" style="width:100%; height:100%;" fill="#000000">
-      <path d="${paths}" />
-    </svg>
-  `;
 }
 
 function initPlayerIdCard(profile) {
   const container = document.getElementById("playerIdCardContainer");
   if (!container) return;
-
-  const idLink = `https://renegadessportsarena.com/verify-athlete?id=${profile.id}`;
-  const qrCodeSVG = generateMockQRCodeSVG(idLink);
 
   container.innerHTML = `
     <div class="athlete-id-card" id="printableIdCard">
@@ -3662,22 +2562,20 @@ function initPlayerIdCard(profile) {
       </div>
       <div class="id-card-body">
         <div class="id-card-photo-wrapper">
-          <img class="id-card-photo" src="${profile.avatar_url || DEFAULT_BLANK_AVATAR}" alt="${profile.name}">
+          <img class="id-card-photo" src="${portalText(profile.avatar_url || DEFAULT_BLANK_AVATAR)}" alt="${portalText(profile.name)}">
         </div>
         <div class="id-card-details">
-          <h4 class="id-card-name">${profile.name}</h4>
+          <h4 class="id-card-name">${portalText(profile.name)}</h4>
           <span class="id-card-role">${profile.role || 'ATHLETE'}</span>
           <div class="id-card-meta-row">
             <span><strong>Age:</strong> ${profile.age || 'N/A'}</span>
-            <span><strong>School:</strong> ${profile.school || 'N/A'}</span>
+            <span><strong>School:</strong> ${portalText(profile.school || 'N/A')}</span>
             <span><strong>UID:</strong> ${profile.id ? profile.id.substring(0, 8).toUpperCase() : 'N/A'}</span>
           </div>
         </div>
       </div>
       <div class="id-card-footer">
-        <div class="id-card-qr-box">
-          ${qrCodeSVG}
-        </div>
+
         <button class="id-card-print-btn" onclick="printIdCard()">
           Print ID Card
         </button>
@@ -3732,7 +2630,7 @@ window.switchLeaderboardTab = function (category) {
   const body = document.getElementById("leaderboardBody");
   if (!header || !body) return;
 
-  const db = isMockSession ? getLocalDB() : liveCache;
+  const db = liveCache;
   const statsList = db.player_statistics || [];
   const attendanceReports = db.attendance_reports || [];
 
@@ -3843,112 +2741,3 @@ window.switchLeaderboardTab = function (category) {
 };
 
 // ==========================================================================
-// PORTAL COUPON CODES INVOICES INTEGRATION
-// ==========================================================================
-
-async function validatePortalCouponCode(code) {
-  if (isMockSession || !window.supabaseClient) {
-    if (code.toUpperCase() === 'WELCOME8') {
-      return { valid: true, discountPercent: 8, message: "Welcome Coupon Applied! (8% Off)" };
-    } else {
-      return { valid: false, message: "Invalid coupon code." };
-    }
-  }
-
-  try {
-    const { data, error } = await window.supabaseClient
-      .from('coupon_codes')
-      .select('*')
-      .eq('code', code.toUpperCase())
-      .single();
-
-    if (error || !data) {
-      return { valid: false, message: "Coupon code not found." };
-    }
-
-    if (!data.is_active) {
-      return { valid: false, message: "This coupon is no longer active." };
-    }
-
-    if (data.expiry_date && new Date(data.expiry_date) < new Date()) {
-      return { valid: false, message: "This coupon has expired." };
-    }
-
-    if (data.usage_limit !== null && data.uses_count >= data.usage_limit) {
-      return { valid: false, message: "This coupon usage limit has been reached." };
-    }
-
-    return {
-      valid: true,
-      discountPercent: data.discount_percent,
-      id: data.id,
-      message: `Coupon Applied! (${data.discount_percent}% Off)`
-    };
-  } catch (err) {
-    console.error("Coupon validation error:", err);
-    return { valid: false, message: "Error validating coupon. Please try again." };
-  }
-}
-
-function updatePortalPaymentDisplay(amt) {
-  const amountText = document.getElementById("portalPaymentAmountText");
-  const qrImg = document.getElementById("portalPaymentQrImg");
-  const invId = document.getElementById("payingInvoiceId").value;
-  
-  if (amountText) {
-    amountText.textContent = `Amount: ₹${amt.toLocaleString('en-IN')}`;
-  }
-  
-  if (qrImg) {
-    const upiLink = `upi://pay?pa=renegades@upi&pn=Renegades%20Sports%20Arena&am=${amt}&cu=INR&tn=${encodeURIComponent(invId)}`;
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiLink)}`;
-  }
-}
-
-function initPortalCouponVerification() {
-  const applyBtn = document.getElementById("btnApplyPortalCoupon");
-  if (!applyBtn) return;
-
-  applyBtn.addEventListener("click", async () => {
-    const codeInput = document.getElementById("portalCouponCode");
-    const code = codeInput.value.trim().toUpperCase();
-    const msgEl = document.getElementById("portalCouponMessage");
-    
-    if (!code) {
-      msgEl.textContent = "Please enter a coupon code.";
-      msgEl.style.color = "#EF4444";
-      msgEl.style.display = "block";
-      return;
-    }
-
-    applyBtn.disabled = true;
-    applyBtn.textContent = "Checking...";
-
-    const res = await validatePortalCouponCode(code);
-    
-    applyBtn.disabled = false;
-    applyBtn.textContent = "Apply";
-
-    if (res.valid) {
-      portalAppliedCoupon = {
-        code: code,
-        discountPercent: res.discountPercent,
-        id: res.id
-      };
-      const discAmt = Math.round(originalInvoiceAmount * (res.discountPercent / 100));
-      const finalAmt = originalInvoiceAmount - discAmt;
-      
-      updatePortalPaymentDisplay(finalAmt);
-      
-      msgEl.textContent = `Applied! ${res.discountPercent}% flat discount. Saved ₹${discAmt.toLocaleString('en-IN')}`;
-      msgEl.style.color = "#10B981";
-      msgEl.style.display = "block";
-    } else {
-      portalAppliedCoupon = null;
-      updatePortalPaymentDisplay(originalInvoiceAmount);
-      msgEl.textContent = res.message;
-      msgEl.style.color = "#EF4444";
-      msgEl.style.display = "block";
-    }
-  });
-}

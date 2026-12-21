@@ -1,4 +1,4 @@
-const CACHE_NAME = "renegades-arena-20261219shop1";
+const CACHE_NAME = "renegades-arena-20261219academy2";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -35,7 +35,7 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys => {
       return Promise.all(
         keys.map(key => {
-          if (key !== CACHE_NAME) {
+          if (key.startsWith("renegades-arena-") && key !== CACHE_NAME) {
             console.log("Clearing old cache:", key);
             return caches.delete(key);
           }

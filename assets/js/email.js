@@ -749,7 +749,7 @@ async function sendOrderConfirmationEmail(to, name, orderId, productName, amount
             <div class="detail-val">${productName}</div>
         </div>
         <div class="detail-item">
-            <div class="detail-label">Amount Paid</div>
+            <div class="detail-label">Order total</div>
             <div class="detail-val">₹${parseFloat(amount).toLocaleString('en-IN')}</div>
         </div>
         <div class="detail-item">
@@ -765,14 +765,14 @@ async function sendOrderConfirmationEmail(to, name, orderId, productName, amount
         </ul>
     </div>
     `;
-    const html = getBaseEmailHTML("Order Confirmed", "ORDER CONFIRMATION", name, body);
-    return await sendEmail(to, `🏏 Order Confirmed: ${orderId} | Renegades Sports Arena`, html);
+    const html = getBaseEmailHTML("Order Received", "PAYMENT PENDING REVIEW", name, body);
+    return await sendEmail(to, `🏏 Order Received: ${orderId} | Renegades Sports Arena`, html);
 }
 
 async function sendRegistrationConfirmationEmail(to, name, tournamentName, passCode, category) {
     const body = `
     <div class="intro-text">
-        Your registration for the upcoming tournament is officially confirmed! See details and your Entry Pass Code below.
+        Your tournament registration is pending payment verification. See details and your Entry Pass Code below.
     </div>
     <div class="details-card">
         <div class="detail-item">
@@ -798,7 +798,7 @@ async function sendRegistrationConfirmationEmail(to, name, tournamentName, passC
     </div>
     `;
     const html = getBaseEmailHTML("Tournament Registered", "TOURNAMENT ENTRY PASS", name, body);
-    return await sendEmail(to, `🏆 Registration Confirmed: ${tournamentName} | Renegades Sports Arena`, html);
+    return await sendEmail(to, `🏆 Registration Received: ${tournamentName} | Renegades Sports Arena`, html);
 }
 
 async function sendCouponConfirmationEmail(to, name, couponCode, discountPercent) {

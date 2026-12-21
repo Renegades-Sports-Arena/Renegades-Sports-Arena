@@ -4,23 +4,20 @@
 
 window.isAdminPage = true;
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", checkAuth);
+function initializeVerifiedAdmin() {
   const config = window.RENEGADES_CONFIG;
   if (!config) {
     console.error("Renegades configuration not found!");
     return;
   }
 
-  // Request browser push notification permissions on load
-  if (window.PushNotificationService) {
-    window.PushNotificationService.requestPermission();
-  }
+
   if (window.initSupabaseRealtimeSub) {
     window.initSupabaseRealtimeSub();
   }
 
-  // 1. Authentication Check
-  checkAuth();
+
 
   // 2. Load Form Data
   loadGeneralForm(config.general);
@@ -49,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (typeof initQueensCMS === "function") initQueensCMS();
   if (typeof initAudioCMS === "function") initAudioCMS();
   if (typeof initMediaManagerCMS === "function") initMediaManagerCMS();
-});
+}
 
 // ==========================================================================
 // 1. AUTHENTICATION OPERATIONS
@@ -63,14 +60,25 @@ function checkAuth() {
 
   // UI visibility follows a verified Supabase session and existing admin record.
   loginOverlay.classList.remove("hidden");
+  let initialized=false, verifiedId;
   const verifyAdmin = async (client, user) => {
     if (!user) throw new Error("Authentication required.");
     const { data, error } = await client.from("admins").select("role").eq("id", user.id).maybeSingle();
     if (error || data?.role !== "super_admin") throw new Error("Super Admin privileges required.");
     loginError.style.display = "none";
+    if(!initialized) {
+      verifiedId=user.id;
+      initializeVerifiedAdmin();
+      initialized=true;
+      document.dispatchEvent(new Event('academy-admin-ready'));
+    }
+    document.getElementById('dashboardPanel').inert=false;
     loginOverlay.classList.add("hidden");
   };
   if (window.supabaseClient && !window.isMockSession) {
+    window.supabaseClient.auth.onAuthStateChange((event,session)=>{
+      if(initialized && (event==='SIGNED_OUT' || (event==='SIGNED_IN' && session?.user.id!==verifiedId))) location.reload();
+    });
     window.supabaseClient.auth.getUser().then(({ data, error }) => {
       if (!error && data?.user) return verifyAdmin(window.supabaseClient, data.user);
     }).catch(error => console.error("Admin session verification failed:", error));
@@ -91,27 +99,13 @@ function checkAuth() {
       const client = window.supabaseClient;
       if (!client || window.isMockSession) throw new Error("Secure authentication is unavailable. Please try again later.");
       const { data, error } = await client.auth.signInWithPassword({
-        email: "renegadessportsarena@gmail.com", password: enteredPassword
+        email: document.getElementById("loginEmail").value.trim(), password: enteredPassword
       });
       if (error) throw error;
       try { await verifyAdmin(client, data?.user); }
       catch (error) { await client.auth.signOut(); throw error; }
     } catch (err) {
       console.error("Admin authentication failed:", err);
-
-      // Save error diagnostics to error_logs table if supabase is connected
-      if (window.supabaseClient && !window.isMockSession) {
-        try {
-          await window.supabaseClient.from("error_logs").insert([{
-            error_message: err.message || "Admin login authentication failure",
-            error_stack: err.stack || null,
-            severity: "warning",
-            context: { entered_email: "renegadessportsarena@gmail.com" }
-          }]);
-        } catch (logErr) {
-          console.error("Error inserting error log:", logErr);
-        }
-      }
 
       loginError.textContent = err.message || "Invalid Password";
       loginError.style.display = "block";
@@ -131,9 +125,10 @@ function checkAuth() {
       const client = window.supabaseClient;
       if (client && !window.isMockSession) {
         try {
-          await client.auth.signOut();
+          const {error}=await client.auth.signOut({scope:"local"});
+          if(error) throw error;
         } catch (err) {
-          console.error("Error signing out from Supabase:", err);
+          return alert("Logout failed. "+err.message);
         }
       }
       window.location.reload();
@@ -498,7 +493,7 @@ window.handleFacilityFileUpload = function (input, index) {
 document.getElementById("addFacilityBtn").addEventListener("click", () => {
   window.RENEGADES_CONFIG.facilities.list.push({
     title: "New Facility Zone",
-    image: "https://images.unsplash.com/photo-1540747737956-37872404471d?auto=format&fit=crop&w=800&q=80",
+    image: "assets/images/cricket_ground_backdrop.jpg",
     description: "Detailed overview of the equipment and purpose of this zone."
   });
   renderFacilitiesList(window.RENEGADES_CONFIG.facilities);
@@ -2078,7 +2073,7 @@ async function syncAdminNotificationUsers() {
 
     userSelect.innerHTML = '<option value="">-- Choose User --</option>';
     allProfilesCached.forEach(p => {
-      userSelect.innerHTML += `<option value="${p.id}">${p.name} (${p.email} - ${p.role.toUpperCase()})</option>`;
+      userSelect.add(new Option(`${p.name} (${p.email} - ${p.role.toUpperCase()})`,p.id));
     });
   } catch (err) {
     console.error("Failed to load profiles for notifications:", err);

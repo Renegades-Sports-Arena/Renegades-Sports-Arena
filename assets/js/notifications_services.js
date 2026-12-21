@@ -1,6 +1,6 @@
 /* ==========================================================================
    RENEGADES SPORTS ARENA - NOTIFICATION SERVICES ARCHITECTURE
-   Unified browser push, mock WhatsApp/Email APIs, DB persistence, and Real-time Subscriptions.
+   Unified browser push, WhatsApp and email notifications, DB persistence, and Real-time Subscriptions.
    ========================================================================== */
 
 class WhatsAppNotificationService {
@@ -9,90 +9,12 @@ class WhatsAppNotificationService {
    * Scalable architecture wrapping third-party APIs (e.g. Twilio, Meta Cloud API, Interakt).
    */
   static async send(phone, templateName, variables) {
-    console.log(`[WhatsApp Service] Dispatched message (template: "${templateName}") to phone: ${phone}`, variables);
-
-    // Simulate network latency
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    const messageText = this.formatTemplate(templateName, variables);
-    const provider = (window.env && window.env.WHATSAPP_PROVIDER) || 'twilio';
-
-    console.log(`[WhatsApp Service] Selected Provider: ${provider.toUpperCase()}`);
-
-    let payload = {};
-    let endpoint = "";
-    
-    // Construct request payloads depending on the selected provider
-    if (provider === 'twilio') {
-      endpoint = "https://api.twilio.com/2010-04-01/Accounts/ACmock/Messages.json";
-      payload = {
-        To: `whatsapp:${phone}`,
-        From: "whatsapp:+14155238886",
-        Body: messageText
-      };
-    } else if (provider === 'meta') {
-      endpoint = "https://graph.facebook.com/v17.0/1065403522mock/messages";
-      payload = {
-        messaging_product: "whatsapp",
-        to: phone,
-        type: "template",
-        template: {
-          name: templateName,
-          language: { code: "en_US" },
-          components: [
-            {
-              type: "body",
-              parameters: Object.keys(variables).map(key => ({
-                type: "text",
-                text: String(variables[key])
-              }))
-            }
-          ]
-        }
-      };
-    } else if (provider === 'interakt') {
-      endpoint = "https://api.interakt.ai/v1/public/message/";
-      payload = {
-        fullPhoneNumber: phone,
-        type: "Template",
-        template: {
-          name: templateName,
-          languageCode: "en",
-          bodyValues: Object.keys(variables).map(key => String(variables[key]))
-        }
-      };
-    }
-
-    console.log(`[WhatsApp Service] Mock Payload for ${provider.toUpperCase()}:`, JSON.stringify(payload, null, 2));
-
-    if (window.showToast) {
-      window.showToast(`[WhatsApp: ${provider.toUpperCase()}] Dispatch to ${phone}`, "success");
-    }
-
-    // Persist log in whatsapp_message_logs if connected
-    if (window.supabaseClient && !window.isMockSession) {
-      try {
-        await window.supabaseClient.from("whatsapp_message_logs").insert([{
-          phone_number: phone,
-          template_name: templateName,
-          message_text: messageText,
-          status: "sent",
-          provider_used: provider,
-          api_response_payload: { provider, payload }
-        }]);
-      } catch (err) {
-        console.error("Failed to insert WhatsApp message log in DB:", err);
-      }
-    }
-
-    return {
-      success: true,
-      messageId: `wa-msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      recipient: phone,
-      text: messageText,
-      provider: provider,
-      timestamp: new Date().toISOString()
-    };
+    if (!phone || !window.supabaseClient) return {success:false};
+    const {error}=await window.supabaseClient.from('whatsapp_queue').insert({
+      recipient_phone:phone, template_name:templateName, variables
+    });
+    if(error) console.error('WhatsApp queue rejected the request',error.code);
+    return {success:!error,queued:!error};
   }
 
   static formatTemplate(templateName, variables) {
@@ -122,17 +44,11 @@ class EmailNotificationService {
    * Scalable integration wrapping SMTP/API providers (e.g. SendGrid, SES).
    */
   static async send(email, subject, templateName, variables) {
-    console.log(`[Email Service] Dispatched email ("${subject}") to email: ${email}`, variables);
-
-    // Simulate network latency
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    const emailBody = this.formatTemplate(templateName, variables);
 
     // Integrate with FormSubmit.co for admin digests if configured
     if (templateName === 'trial_booking_admin' && variables.adminEmail) {
       try {
-        await fetch(`https://formsubmit.co/ajax/${variables.adminEmail}`, {
+        const response=await fetch(`https://formsubmit.co/ajax/${variables.adminEmail}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({
@@ -141,22 +57,18 @@ class EmailNotificationService {
             _captcha: "false"
           })
         });
+        if(response.ok) return {success:true};
       } catch (e) {
         console.error("[Email Service] FormSubmit post failed: ", e);
       }
     }
 
-    if (window.showToast) {
-      window.showToast(`[Email Service] Dispatched: "${subject}" to ${email}`, "success");
-    }
-
-    return {
-      success: true,
-      messageId: `em-msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      recipient: email,
-      text: emailBody,
-      timestamp: new Date().toISOString()
-    };
+    if (!email || !window.supabaseClient) return {success:false};
+    const {error}=await window.supabaseClient.from('email_queue').insert({
+      recipient_email:email,template_name:templateName,subject,variables
+    });
+    if(error) console.error('Email queue rejected the request',error.code);
+    return {success:!error,queued:!error};
   }
 
   static formatTemplate(templateName, variables) {
@@ -225,14 +137,7 @@ class NotificationDispatcher {
         created_at: new Date().toISOString()
       };
 
-      if (window.isMockSession || !window.supabaseClient) {
-        // Mock Session
-        const db = JSON.parse(localStorage.getItem("rsa_db")) || { notifications: [] };
-        record.id = `not-${Date.now()}-${channel}`;
-        db.notifications.push(record);
-        localStorage.setItem("rsa_db", JSON.stringify(db));
-        persisted.push(record);
-      } else {
+      if (window.supabaseClient) {
         // Supabase Live Session
         try {
           const { data, error } = await window.supabaseClient
@@ -311,8 +216,9 @@ function initSupabaseRealtimeSub() {
   // Subscribe to public.notifications
   const notificationChannel = client
     .channel('public:notifications')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, async (payload) => {
-      console.log('Realtime Notification Recv:', payload.new);
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, async (payload) => {
+
+      if(payload.eventType!=='INSERT') return window.syncNotificationsList?.();
       const newNot = payload.new;
 
       // Target checks
@@ -336,11 +242,6 @@ function initSupabaseRealtimeSub() {
           await window.syncNotificationsList(window.currentUser.role, window.currentUser.id);
         }
 
-        // Refresh header notification dropdown
-        if (window.currentUser && typeof window.syncHeaderNotifications === 'function') {
-          await window.syncHeaderNotifications(window.currentUser.id, window.currentUser.role);
-        }
-
         // Refresh admin dashboard if bookings are loaded
         if (window.isAdminPage && typeof window.refreshBookings === 'function') {
           await window.refreshBookings();
@@ -353,7 +254,7 @@ function initSupabaseRealtimeSub() {
   const bookingChannel = client
     .channel('public:trial_bookings')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'trial_bookings' }, async (payload) => {
-      console.log('Realtime Booking Recv:', payload.new);
+
       const newBooking = payload.new;
       if (window.isAdminPage) {
         PushNotificationService.send("New Trial Booking!", `${newBooking.name} scheduled for ${newBooking.booking_date}`);

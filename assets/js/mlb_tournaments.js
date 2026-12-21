@@ -208,7 +208,7 @@ function renderTournaments() {
     const statusText = regStatus.toUpperCase();
 
     // Default backdrop poster fallback
-    const poster = t.poster_url || "https://images.unsplash.com/photo-1540747737956-37872404471d?auto=format&fit=crop&w=400&q=80";
+    const poster = t.poster_url || "assets/images/cricket_ground_backdrop.jpg";
 
     card.innerHTML = `
       <div class="tournament-card-header" style="background-image: url('${poster}');">
@@ -723,7 +723,7 @@ if (btnSimulatePayment) {
           contact_email: contactEmail,
           contact_phone: contactPhone,
           age_category: ageCategory,
-          payment_status: "paid",
+          payment_status: "pending",
           qr_pass_code: passCode
         }])
         .select();
@@ -785,7 +785,7 @@ if (btnSimulatePayment) {
 
       // 5. Move to Step 3 and trigger success celebrations (confetti)
       btnSimulatePayment.disabled = false;
-      btnSimulatePayment.textContent = "CONFIRM MOCK PAYMENT";
+      btnSimulatePayment.textContent = "SUBMIT REGISTRATION";
       showRegStep(3);
 
       if (typeof confetti === "function") {
@@ -799,8 +799,8 @@ if (btnSimulatePayment) {
     } catch (err) {
       console.error("Payment confirmation failed:", err);
       btnSimulatePayment.disabled = false;
-      btnSimulatePayment.textContent = "CONFIRM MOCK PAYMENT";
-      alert("Error confirming payment. Please retry.");
+      btnSimulatePayment.textContent = "SUBMIT REGISTRATION";
+      alert("Unable to save registration. Please contact the academy before retrying payment.");
     }
   });
 }
