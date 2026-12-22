@@ -28,7 +28,7 @@ function mock(){
     signUp:async input=>{window.authCalls.push(input.options.data.academy_signup_role);return {data:{session:null}}},
     resend:async input=>{window.authCalls.push(input.type);return {}},
     resetPasswordForEmail:async()=>{window.authCalls.push('recover');return {}}},storage:{from:()=>({list:async()=>({data:[]})})},
-    from:query,rpc:async()=>({data:[]}),channel:()=>query('channel'),removeChannel(){}})}
+    from:query,rpc:async name=>({data:name==='member_directory'?profiles.map(p=>({...p,email:'verylongmemberaddress'.repeat(3)+'@example.invalid',account_status:'unverified'})):[]}),channel:()=>query('channel'),removeChannel(){}})}
   window.Chart=class {destroy(){}}
 }
 async function run(){

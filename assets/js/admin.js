@@ -397,7 +397,7 @@ function renderCoachesList(data) {
         </div>
         <div class="form-group form-group-full">
           <label class="form-label">Coach Image Link</label>
-          <input type="text" class="form-input coach-img" value="${c.image}">
+          <input type="text" class="form-input coach-img" value="${portalText(c.image || '')}">
           <input type="file" class="form-input" accept="image/*" onchange="handleCoachFileUpload(this, ${index})" style="margin-top: 0.5rem;">
         </div>
         <div class="form-group form-group-full">

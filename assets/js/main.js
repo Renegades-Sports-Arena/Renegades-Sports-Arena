@@ -1,3 +1,8 @@
+function coachPhoto(value){
+  const src=String(value||'').trim();
+  if(/^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/]+=*$/i.test(src)) return src;
+  return src ? academyAsset(src,'') : '';
+}
 function academyAsset(value,fallback='assets/images/logo.jpg'){
   try{
     const url=new URL(value||fallback,location.href);
@@ -778,7 +783,7 @@ function initCoaches(data) {
 
     card.innerHTML = `
       <div class="coach-img-container" style="cursor: zoom-in;">
-        <img class="coach-img" src="${academyAsset(c.image)}" alt="${bookingText(c.name)}" loading="lazy">
+        <img class="coach-img" alt="${bookingText(c.name)}" loading="lazy">
         <div class="coach-zoom-badge">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
@@ -810,10 +815,20 @@ function initCoaches(data) {
 
     // Zoom click handler
     const imgContainer = card.querySelector(".coach-img-container");
+    const photo=imgContainer.querySelector('.coach-img');
+    const fallback=c.name==='Coach Darshan S'?'assets/images/coach_profile_poster.jpg':'';
+    photo.onerror=()=>{
+      if(fallback && photo.getAttribute('src')!==fallback) photo.src=fallback;
+      else photo.hidden=true;
+    };
+    const src=coachPhoto(c.image);
+    if(src) photo.src=src.replaceAll('&amp;','&');
+    else photo.onerror();
     imgContainer.addEventListener("click", (e) => {
+      if(photo.hidden) return;
       if (e.target.closest(".coach-social-btn")) return;
       if (window.openGenericLightbox) {
-        window.openGenericLightbox(c.image || 'assets/images/logo.jpg', `${bookingText(c.name)} - ${bookingText(c.designation || 'Instructor')}`);
+        window.openGenericLightbox(photo.src, `${bookingText(c.name)} - ${bookingText(c.designation || 'Instructor')}`);
       }
     });
 

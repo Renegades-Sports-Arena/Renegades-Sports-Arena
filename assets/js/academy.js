@@ -158,7 +158,7 @@ document.addEventListener('academy-admin-ready',()=>{
     select.replaceChildren();
     audit.textContent='Loading players...';
     try{
-      const players=await resultOf(window.supabaseClient.from('profiles').select('id,name,email').eq('role','player').order('name'));
+      const players=await resultOf(window.supabaseClient.from('profiles').select('id,name,email').eq('role','player').not('user_id','is',null).order('name'));
       for(const p of players) select.add(new Option(p.name+' / '+p.email,p.id));
       if(players.length) await load();
       else audit.textContent='No players found.';

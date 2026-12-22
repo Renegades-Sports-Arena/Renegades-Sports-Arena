@@ -193,7 +193,7 @@
     tab('training').addEventListener('click',async()=>{
       members.replaceChildren();
       try {
-        const players=await resultOf(client().from('profiles').select('id,name,email').eq('role','player').order('name'));
+        const players=await resultOf(client().from('profiles').select('id,name,email').eq('role','player').not('user_id','is',null).order('name'));
         players.forEach(p=>members.add(new Option(p.name+' / '+p.email,p.id)));
       }catch(e){alert(e.message);}
     });
@@ -230,6 +230,7 @@
       const person=people.find(p=>p.id===picker.value);
       detail.replaceChildren();
       if(!person)return;
+      if(person.account_status==='unlinked'){detail.append(el('p','No linked login. Contact support.'));return;}
       if(person.user_id){
         const fields=[['display_name','Profile name'],['phone_number','Phone','tel',true]];
         if(person.role==='player')fields.push(['batch','Training batch','text',true]);
@@ -254,9 +255,9 @@
       const selected=picker.value;
       picker.replaceChildren();detail.replaceChildren();
       try{
-        const rows=await resultOf(client().from('profiles').select('id,user_id,name,email,role,phone,batch_name').order('name'));
+        const rows=await resultOf(client().rpc('member_directory'));
         people=rows.filter(r=>['player','parent','coach'].includes(r.role));
-        for(const p of people)picker.add(new Option([p.name,p.email,p.role==='player'?'student':p.role,p.user_id?'':'removed'].filter(Boolean).join(' / '),p.id));
+        for(const p of people)picker.add(new Option([p.name,p.email,p.role==='player'?'student':p.role,p.account_status].filter(Boolean).join(' / '),p.id));
         if(people.some(p=>p.id===selected))picker.value=selected;
         memberForm();
       }catch(e){status.textContent=e.message;}

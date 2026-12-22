@@ -1,4 +1,4 @@
-const CACHE_NAME = "renegades-arena-20261223v2";
+const CACHE_NAME = "renegades-arena-20261224-members";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",

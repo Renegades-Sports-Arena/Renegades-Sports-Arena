@@ -3,6 +3,15 @@
 
 <head>
   <meta charset="UTF-8">
+  <script>
+    // Supabase can return to the site root when a confirmation uses the site URL.
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      if ((params.has('access_token') && ['recovery','signup','invite'].includes(params.get('type'))) || params.has('error_code')) {
+        location.replace('/portal.html' + location.hash);
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description"
     content="Renegades Sports Arena is Bengaluru's premier cricket training academy and sports facility. Elevate your skills with certified coaches, astro-turf nets, and direct pathways to KSCA clubs.">

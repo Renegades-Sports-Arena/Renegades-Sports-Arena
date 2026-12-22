@@ -61,3 +61,15 @@ html[data-theme=dark] .portal-main :is(.auth-title,.tab-title,.stat-value){color
 .portal-main .dashboard-banner h2{font-size:clamp(1.45rem,3vw,2rem);line-height:1.22}
 .portal-main .coach-note{padding:.55rem .9rem;margin:.5rem 0}
 .portal-main .stat-card .stat-value{font-size:clamp(1.28rem,2.2vw,1.85rem)}
+
+#dashboardPanel .tab-panel,.portal-main,.portal-content,.tab-pane,.rsa-tools,.rsa-tools *{
+ box-sizing:border-box;min-width:0;overflow-wrap:anywhere
+}
+#dashboardPanel .tab-panel,.portal-content .tab-pane,.rsa-tools,.rsa-tools label,.rsa-tools select{max-width:100%}
+.rsa-tools,.rsa-tools label{grid-template-columns:minmax(0,1fr)}
+.rsa-tools select{text-overflow:ellipsis}
+html[data-theme=dark] .rsa-tools :is(input,textarea,select){background:#102338;color:#effaff;border-color:#7695af;color-scheme:dark}
+@media(max-width:640px){
+ #relationships-tab .rsa-tools form,.portal-main .stats-grid{grid-template-columns:minmax(0,1fr)}
+ .rsa-tools button{margin-inline:0;max-width:100%}
+}

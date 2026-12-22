@@ -30,17 +30,25 @@ async function test(){
     grant insert on session_plans to authenticated;
     grant select on profiles to authenticated;`)
   await run(require('fs').readFileSync('supabase/migrations/20261223_member_access.sql','utf8'))
+  await run(`alter table auth.users add email_confirmed_at timestamptz,add banned_until timestamptz;
+    create table "Players"(player_id text,full_name text,email text,phone text,batch text,status text,created_at timestamptz not null);`)
+  await run(require('fs').readFileSync('supabase/migrations/20261224_player_sync.sql','utf8'))
   for(const [i,role] of ['player','parent','coach','admin'].entries()){
     await run(`insert into auth.users values(${id(i+2)},'${i}@example.invalid','{}','{"academy_signup_role":"${role}","name":"Test"}')`)
   }
   await run(`insert into auth.users values(${id(6)},'issued@example.invalid','{"academy_role":"coach"}','{}')`)
   assert.equal((await one("select count(*) n from profiles where role='admin'")).n,1)
   assert.equal((await one("select count(*) n from profiles where role='coach'")).n,2)
+  assert.equal((await one('select status from "Players"')).status,'unverified')
+  await run(`update auth.users set email_confirmed_at=now() where id=${id(2)}`)
+  assert.equal((await one('select status from "Players"')).status,'active')
   const student=(await one("select id from profiles where role='player'")).id
   const action=op=>run(`select manage_member('${student}','${op}','Edited','1234','Morning')`)
   for(const [i,role] of ['player','parent','coach'].entries()){
     await login(i+2)
     assert.equal((await one('select role from profiles')).role,role)
+    assert.equal((await one('select count(*) n from member_directory()')).n,0)
+    assert.equal((await one('select count(*) n from "Players"')).n,0)
     await assert.rejects(action('remove'))
     await assert.rejects(run("insert into session_plans values('unexpected')"))
   }
@@ -52,6 +60,8 @@ async function test(){
   await action('edit')
   assert.equal((await one(`select batch_name from profiles where id='${student}'`)).batch_name,'Morning')
   await action('remove')
+  assert.equal((await one('select status from "Players"')).status,'removed')
+  assert.equal((await one(`select account_status from member_directory() where id='${student}'`)).account_status,'removed')
   await login(2)
   assert.equal((await one('select current_user_profile_id() id')).id,null)
   await login(1)

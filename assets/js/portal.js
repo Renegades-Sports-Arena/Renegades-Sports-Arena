@@ -28,6 +28,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initAuthListener();
   initRegistration();
+  if (new URLSearchParams(location.hash.slice(1)).has('error_code')) {
+    document.getElementById('authNote').textContent='This link is invalid or expired. Request a new verification or recovery email.';
+    history.replaceState(null,'',location.pathname);
+  }
   hideLoader();
 
 
@@ -135,8 +139,8 @@ function initRegistration() {
       switchAuthTab('signin');
       document.getElementById('loginEmail').value=email;
       resend.elements.email.value=email;
-      note.textContent='Check your inbox and spam folder for a verification link. If already verified, sign in.';
-    }catch(e){note.textContent=e.message;}
+      note.textContent='Verification requested. Check your inbox and spam folder. If already registered, sign in or reset your password.';
+    }catch(e){note.textContent=e.status===429?'Email request limit reached. Please wait before retrying.':e.message;}
     finally{button.disabled=false;}
   };
 }
@@ -281,11 +285,24 @@ async function initAuthListener() {
       location.replace(location.pathname);
     }
     if(event==='PASSWORD_RECOVERY') setTimeout(async()=>{
-      const value=prompt('Enter your new password (at least 8 characters)');
-      if(!value) return;
-      if(value.length<8) return showToast('Use at least 8 characters.','error');
-      const {error}=await client.auth.updateUser({password:value});
-      showToast(error ? error.message : 'Password updated.',error?'error':'success');
+      const dialog=document.createElement('dialog');
+      dialog.innerHTML='<form class="rsa-tools"><label>New password<input type="password" autocomplete="new-password" minlength="8" required></label><p role="alert"></p><button>Update password</button><button type="button">Cancel</button></form>';
+      document.body.append(dialog);
+      dialog.onclose=()=>dialog.remove();
+      dialog.querySelector('[type=button]').onclick=()=>dialog.close();
+      dialog.querySelector('form').onsubmit=async event=>{
+        event.preventDefault();
+        const submit=dialog.querySelector('button');
+        submit.disabled=true;
+        try{
+          const {error}=await client.auth.updateUser({password:dialog.querySelector('input').value});
+          if(error) throw error;
+          dialog.close();
+          showToast('Password updated.','success');
+        }catch(e){dialog.querySelector('p').textContent=e.message;}
+        finally{submit.disabled=false;}
+      };
+      dialog.showModal();
     },0);
     if(event==='SIGNED_IN' && currentUser && session?.user.id!==currentUser.user_id) location.reload();
   });
