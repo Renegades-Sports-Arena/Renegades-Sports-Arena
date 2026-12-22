@@ -1,3 +1,15 @@
+function academyAsset(value,fallback='assets/images/logo.jpg'){
+  try{
+    const url=new URL(value||fallback,location.href);
+    if(url.protocol==='https:' || url.origin===location.origin) return bookingText(url.href);
+  }catch{}
+  return fallback;
+}
+function bookingText(value){
+  const node=document.createElement('span');
+  node.textContent=value??'';
+  return node.innerHTML.replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
 // Renegades Sports Arena - Main Javascript File
 // Controls dynamic data binding, scroll animations, carousels, lightbox, counters, and form validation.
 
@@ -534,22 +546,22 @@ function initProShop(data) {
 
       const buyBtnHtml = isOutOfStock
         ? `<button class="btn btn-secondary product-buy-btn" disabled style="opacity: 0.5; cursor: not-allowed; width: 100%;">OUT OF STOCK</button>`
-        : `<button class="btn btn-primary product-buy-btn" data-product-id="${p.id}" data-product-name="${p.name}" data-product-price="${p.price}" data-product-image="${srcUrl}">BUY NOW</button>`;
+        : `<button class="btn btn-primary product-buy-btn" data-product-id="${bookingText(p.id)}" data-product-name="${bookingText(p.name)}" data-product-price="${bookingText(p.price)}" data-product-image="${academyAsset(srcUrl)}">BUY NOW</button>`;
 
       card.innerHTML = `
         <div class="product-img-wrapper">
-          <img class="product-img" src="${srcUrl}" alt="${p.name}" loading="eager">
+          <img class="product-img" src="${academyAsset(srcUrl)}" alt="${bookingText(p.name)}" loading="eager">
           ${badgeHtml}
           ${discountBadgeHtml}
           ${stockBadgeHtml}
         </div>
         <div class="product-info">
-          <span class="product-cat-label">${p.category.toUpperCase()}</span>
-          <h3 class="product-name">${p.name}</h3>
+          <span class="product-cat-label">${bookingText(p.category.toUpperCase())}</span>
+          <h3 class="product-name">${bookingText(p.name)}</h3>
           ${priceHtml}
           <div class="product-actions">
             ${buyBtnHtml}
-            <button class="btn btn-outline-orange product-enquire-btn" data-product-name="${p.name}">ENQUIRE</button>
+            <button class="btn btn-outline-orange product-enquire-btn" data-product-name="${bookingText(p.name)}">ENQUIRE</button>
           </div>
         </div>
       `;
@@ -745,7 +757,7 @@ function initCoaches(data) {
     let socialsHTML = "";
     if (c.instagram) {
       socialsHTML += `
-        <a href="${c.instagram}" class="coach-social-btn" target="_blank" rel="noopener" aria-label="${c.name} Instagram">
+        <a href="${academyAsset(c.instagram,'#')}" class="coach-social-btn" target="_blank" rel="noopener" aria-label="${bookingText(c.name)} Instagram">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
@@ -756,7 +768,7 @@ function initCoaches(data) {
     }
     if (c.twitter) {
       socialsHTML += `
-        <a href="${c.twitter}" class="coach-social-btn" target="_blank" rel="noopener" aria-label="${c.name} Twitter">
+        <a href="${academyAsset(c.twitter,'#')}" class="coach-social-btn" target="_blank" rel="noopener" aria-label="${bookingText(c.name)} Twitter">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path>
           </svg>
@@ -766,7 +778,7 @@ function initCoaches(data) {
 
     card.innerHTML = `
       <div class="coach-img-container" style="cursor: zoom-in;">
-        <img class="coach-img" src="${c.image || 'assets/images/logo.jpg'}" alt="${c.name}" loading="lazy">
+        <img class="coach-img" src="${academyAsset(c.image)}" alt="${bookingText(c.name)}" loading="lazy">
         <div class="coach-zoom-badge">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
@@ -781,15 +793,15 @@ function initCoaches(data) {
         </div>
       </div>
       <div class="coach-details">
-        <span class="coach-exp">${c.experience || 'Professional Coach'}</span>
-        <h3>${c.name}</h3>
-        <span class="coach-desig">${c.designation || 'Instructor'}</span>
+        <span class="coach-exp">${bookingText(c.experience || 'Professional Coach')}</span>
+        <h3>${bookingText(c.name)}</h3>
+        <span class="coach-desig">${bookingText(c.designation || 'Instructor')}</span>
         <div class="coach-spec-box">
           <strong>Specialization & Focus:</strong>
-          ${c.specialization || 'All-round coaching'}
+          ${bookingText(c.specialization || 'All-round coaching')}
           ${c.achievements ? `
           <div style="margin-top:0.5rem; font-size:0.75rem; border-top:1px dashed var(--glass-border); padding-top:0.5rem;">
-            <strong>Key Achievement:</strong> ${c.achievements}
+            <strong>Key Achievement:</strong> ${bookingText(c.achievements)}
           </div>
           ` : ''}
         </div>
@@ -801,7 +813,7 @@ function initCoaches(data) {
     imgContainer.addEventListener("click", (e) => {
       if (e.target.closest(".coach-social-btn")) return;
       if (window.openGenericLightbox) {
-        window.openGenericLightbox(c.image || 'assets/images/logo.jpg', `${c.name} - ${c.designation || 'Instructor'}`);
+        window.openGenericLightbox(c.image || 'assets/images/logo.jpg', `${bookingText(c.name)} - ${bookingText(c.designation || 'Instructor')}`);
       }
     });
 
@@ -1044,13 +1056,13 @@ function initReviews(data) {
     slide.innerHTML = `
       <div class="review-card">
         <div class="review-stars">${starsHtml}</div>
-        <p class="review-text">"${rev.text}"</p>
+        <p class="review-text">"${bookingText(rev.text)}"</p>
         <div class="review-author-info">
           <div>
-            <div class="review-author-name">${rev.name}</div>
-            <div class="review-author-relation">${rev.relation}</div>
+            <div class="review-author-name">${bookingText(rev.name)}</div>
+            <div class="review-author-relation">${bookingText(rev.relation)}</div>
           </div>
-          <div class="review-date">${rev.date}</div>
+          <div class="review-date">${bookingText(rev.date)}</div>
         </div>
       </div>
     `;
@@ -1319,87 +1331,19 @@ function initContactForm(generalData) {
     submitBtn.textContent = "Booking your session...";
 
     try {
-      let bookingId;
-      const client = window.supabaseClient;
-      if (window.isMockSession || !client) {
-        const db = JSON.parse(localStorage.getItem("rsa_db")) || { trial_bookings: [] };
-        if (!db.trial_bookings) db.trial_bookings = [];
-        const newBooking = {
-          id: `book-${Date.now()}`,
-          name,
-          age,
-          parent_name: parentName || null,
-          phone,
-          email,
-          skill_level: skillLevel,
-          booking_date: bookingDate,
-          booking_slot: bookingSlot,
-          message: message || "No details provided.",
-          status: "pending",
-          created_at: new Date().toISOString()
-        };
-        db.trial_bookings.push(newBooking);
-        localStorage.setItem("rsa_db", JSON.stringify(db));
-        bookingId = newBooking.id;
-      } else {
+      const client=window.supabaseClient;
+      if(!client) throw new Error('Booking service unavailable');
+      {
         const sessionId = window.getSessionId ? window.getSessionId() : "anon-session";
         const { data, error } =
-          await client.functions.invoke(
-            "create_trial_booking",
-            {
-              body: {
-                name: name,
-                age: age,
-                parent_name: parentName || null,
-                phone: phone,
-                email: email,
-                skill_level: skillLevel,
-                message: message || "No details provided.",
-                booking_date: bookingDate,
-                booking_slot: bookingSlot,
-                session_id: sessionId
-              }
-            }
-          );
+          await client.rpc('create_trial_booking',{
+            p_name:name,p_age:Number(age),p_parent_name:parentName||null,p_phone:phone,p_email:email,
+            p_skill_level:skillLevel,p_message:message||null,p_booking_date:bookingDate,
+            p_booking_slot:bookingSlot,p_session_id:sessionId
+          });
 
         if (error) throw error;
-        if (data) {
-          bookingId = data.id;
-        }
-      }
-
-      // Write audit log (only in mock session since RPC handles it in DB)
-      if ((window.isMockSession || !client) && window.writeAuditLog && bookingId) {
-        await window.writeAuditLog(bookingId, 'create', 'user', {
-          booking_date: bookingDate,
-          booking_slot: bookingSlot
-        });
-      }
-
-      // Release lock (only in mock session since RPC handles it in DB)
-      if ((window.isMockSession || !client) && window.releaseSlotLock) {
-        await window.releaseSlotLock();
-      }
-
-      // Dispatch booking notification
-      if (window.NotificationDispatcher) {
-        await window.NotificationDispatcher.dispatch({
-          userId: null,
-          type: 'trial_confirmation',
-          title: 'New Trial Booking Request',
-          message: `${name} has requested a trial session for ${bookingDate} at ${bookingSlot}.`,
-          channels: ['push', 'email'],
-          profileDetails: {
-            name: name,
-            phone: phone,
-            email: email
-          },
-          bookingDetails: {
-            date: bookingDate,
-            slot: bookingSlot,
-            adminEmail: generalData.email || 'renegadessportsarena@gmail.com'
-          }
-        });
+        if(!data?.id) throw new Error('Missing saved booking reference');
       }
 
       //// EMAIL NOTIFICATIONS
@@ -1455,19 +1399,19 @@ Phone: ${phone}
 Email: ${email}
 Skill Level: ${skillLevel}
 Date: ${bookingDate}
-Slot: ${bookingSlot}
+Slot: ${bookingText(bookingSlot)}
 
 Please confirm my spot!`);
         const waLink = `https://wa.me/${generalData.whatsappNumber || '919731134665'}?text=${waText}`;
 
         const emailStatusText = emailSucceeded
-          ? "Trial booked successfully. Confirmation email sent."
-          : "Trial booked successfully. Email notification will be retried.";
+          ? "The email service accepted the request."
+          : "Email delivery is unconfirmed.";
 
         successBox.innerHTML = `
           <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem; font-size:1.2rem;">TRIAL BOOKING REQUESTED SUCCESSFULLY!</h3>
-          <p style="color: #fff; margin-bottom: 0.75rem; font-size: 0.9rem;">Your trial request for <strong>${bookingDate}</strong> at <strong>${bookingSlot}</strong> is now registered. ${emailStatusText}</p>
-          <p style="color: #cbd5e1; margin-bottom: 1.25rem; font-size: 0.85rem;">Please click the button below to confirm instantly via WhatsApp.</p>
+          <p style="color: #fff; margin-bottom: 0.75rem; font-size: 0.9rem;">Your trial request for <strong>${bookingDate}</strong> at <strong>${bookingText(bookingSlot)}</strong> is now registered. ${emailStatusText}</p>
+          <p style="color: #cbd5e1; margin-bottom: 1.25rem; font-size: 0.85rem;">Contact the academy on WhatsApp to confirm availability.</p>
           <a href="${waLink}" class="btn btn-primary" target="_blank" rel="noopener" style="padding: 0.8rem 1.5rem; font-size: 0.85rem; width: 100%;">
             CONFIRM ON WHATSAPP NOW
           </a>
@@ -1506,29 +1450,17 @@ Please confirm my spot!`);
 
       try {
         const client = window.supabaseClient;
-        let data;
-        if (window.isMockSession || !client) {
-          const db = JSON.parse(localStorage.getItem("rsa_db")) || { trial_bookings: [] };
-          data = (db.trial_bookings || []).filter(b =>
-            (b.email && b.email.toLowerCase().includes(searchVal.toLowerCase())) ||
-            (b.phone && b.phone.includes(searchVal))
-          ).sort((a, b) => new Date(b.booking_date) - new Date(a.booking_date));
-        } else {
-          const { data: dbData, error } = await client
-            .from("trial_bookings")
-            .select("*")
-            .or(`email.ilike.%${searchVal}%,phone.ilike.%${searchVal}%`)
-            .order("booking_date", { ascending: false });
-
-          if (error) throw error;
-          data = dbData;
-        }
+        const {data:{user}}=await client.auth.getUser();
+        if(!user?.email_confirmed_at) throw new Error('Sign in to the portal with your confirmed booking email first.');
+        const {data,error}=await client.from('trial_bookings').select('*')
+          .eq(searchVal.includes('@')?'email':'phone',searchVal).order('booking_date',{ascending:false});
+        if(error) throw error;
 
         btnFindBooking.disabled = false;
         btnFindBooking.textContent = "FIND MY BOOKING";
 
         if (!data || data.length === 0) {
-          manageBookingsResult.innerHTML = `<p style="text-align: center; color: var(--text-secondary); font-size: 0.9rem; padding: 1.5rem;">No trial bookings found for "${searchVal}".</p>`;
+          manageBookingsResult.innerHTML = `<p style="text-align: center; color: var(--text-secondary); font-size: 0.9rem; padding: 1.5rem;">No trial bookings found for "${bookingText(searchVal)}".</p>`;
           return;
         }
 
@@ -1537,7 +1469,7 @@ Please confirm my spot!`);
         console.error("Find bookings error:", err);
         btnFindBooking.disabled = false;
         btnFindBooking.textContent = "FIND MY BOOKING";
-        alert("Error retrieving bookings. Please try again.");
+        alert("Sign in with the verified booking email and enter the exact email or phone number.");
       }
     });
   }
@@ -1549,26 +1481,8 @@ async function fetchSlotOccupancy(dateStr) {
   const client = window.supabaseClient;
   const sessionId = window.getSessionId ? window.getSessionId() : "anon";
 
-  if (window.isMockSession || !client) {
-    const db = JSON.parse(localStorage.getItem("rsa_db")) || { trial_bookings: [], booking_locks: [] };
-    const bookings = db.trial_bookings.filter(b => b.booking_date === dateStr && !['rejected', 'cancelled'].includes(b.status));
-    bookings.forEach(b => {
-      if (counts[b.booking_slot] !== undefined) counts[b.booking_slot]++;
-    });
-    const locks = (db.booking_locks || []).filter(l => l.booking_date === dateStr && new Date(l.expires_at) > new Date() && l.session_id !== sessionId);
-    locks.forEach(l => {
-      if (counts[l.booking_slot] !== undefined) counts[l.booking_slot]++;
-    });
-    return counts;
-  }
-
   try {
-    const { data: bookings, error: bErr } = await client
-      .from("trial_bookings")
-      .select("booking_slot")
-      .eq("booking_date", dateStr)
-      .not("status", "in", '("rejected","cancelled")');
-
+    const {data:bookings,error:bErr}=await client.rpc('available_trial_slots',{day:dateStr});
     if (bErr) throw bErr;
     if (bookings) {
       bookings.forEach(booking => {
@@ -1578,12 +1492,7 @@ async function fetchSlotOccupancy(dateStr) {
       });
     }
 
-    const { data: locks, error: lErr } = await client
-      .from("booking_locks")
-      .select("booking_slot")
-      .eq("booking_date", dateStr)
-      .gt("expires_at", new Date().toISOString())
-      .neq("session_id", sessionId);
+    const { data: locks, error: lErr } = await client.rpc('trial_holds',{day:dateStr,token:sessionId});
 
     if (lErr) throw lErr;
     if (locks) {
@@ -1674,7 +1583,7 @@ function renderClientBookings(bookings, container) {
     card.innerHTML = `
       <div class="booking-item-details">
         <h4 style="display:flex; justify-content:space-between; align-items:center;">
-          <span>${b.name}</span>
+          <span>${bookingText(b.name)}</span>
           <span class="badge-status ${b.status}">${statusText}</span>
         </h4>
         <div class="booking-meta-row">
@@ -1682,10 +1591,10 @@ function renderClientBookings(bookings, container) {
             <span>📅</span> <strong>${b.booking_date}</strong>
           </div>
           <div class="booking-meta-item">
-            <span>⏰</span> <strong>${b.booking_slot}</strong>
+            <span>⏰</span> <strong>${bookingText(b.booking_slot)}</strong>
           </div>
           <div class="booking-meta-item">
-            <span>🏏</span> ${b.skill_level}
+            <span>🏏</span> ${bookingText(b.skill_level)}
           </div>
         </div>
       </div>
@@ -1693,7 +1602,7 @@ function renderClientBookings(bookings, container) {
       ${b.status !== 'cancelled' && b.status !== 'rejected' ? `
         <div class="booking-item-actions" id="actions-${b.id}">
           <button type="button" class="btn-sm btn-cancel" onclick="cancelBooking('${b.id}')">Cancel Booking</button>
-          <button type="button" class="btn-sm btn-reschedule" onclick="showRescheduleForm('${b.id}', '${b.booking_date}', '${b.booking_slot}')">Reschedule</button>
+          <button type="button" class="btn-sm btn-reschedule" onclick="showRescheduleForm('${b.id}', '${b.booking_date}', '${bookingText(b.booking_slot)}')">Reschedule</button>
         </div>
         <div class="reschedule-pane" id="pane-${b.id}" style="display: none;">
           <div class="form-group">
@@ -1732,20 +1641,11 @@ window.cancelBooking = async function (id) {
   if (!confirm("Are you sure you want to cancel this trial session?")) return;
   try {
     const client = window.supabaseClient;
-    if (window.isMockSession || !client) {
-      const db = JSON.parse(localStorage.getItem("rsa_db"));
-      if (db && db.trial_bookings) {
-        const idx = db.trial_bookings.findIndex(b => b.id === id);
-        if (idx !== -1) {
-          db.trial_bookings[idx].status = "cancelled";
-          localStorage.setItem("rsa_db", JSON.stringify(db));
-        }
-      }
-    } else {
+    {
       const { error } = await client
         .from("trial_bookings")
         .update({ status: "cancelled" })
-        .eq("id", id);
+        .eq("id", id).select("id").single();
       if (error) throw error;
     }
 
@@ -1827,18 +1727,7 @@ window.submitReschedule = async function (id) {
 
   try {
     const client = window.supabaseClient;
-    if (window.isMockSession || !client) {
-      const db = JSON.parse(localStorage.getItem("rsa_db"));
-      if (db && db.trial_bookings) {
-        const idx = db.trial_bookings.findIndex(b => b.id === id);
-        if (idx !== -1) {
-          db.trial_bookings[idx].booking_date = newDate;
-          db.trial_bookings[idx].booking_slot = newSlot;
-          db.trial_bookings[idx].status = "rescheduled";
-          localStorage.setItem("rsa_db", JSON.stringify(db));
-        }
-      }
-    } else {
+    {
       const { error } = await client
         .from("trial_bookings")
         .update({
@@ -1846,7 +1735,7 @@ window.submitReschedule = async function (id) {
           booking_slot: newSlot,
           status: "rescheduled"
         })
-        .eq("id", id);
+        .eq("id", id).select("id").single();
 
       if (error) throw error;
     }
@@ -2082,21 +1971,23 @@ function initHallOfFame(data) {
       <div class="sports-card-glow"></div>
       <div class="sports-card-inner">
         <div class="card-top">
-          <span class="card-badge ${badgeClass}">${player.badge || "PROSPECT"}</span>
-          ${player.scholarship ? `<span class="card-scholarship">${player.scholarship}</span>` : ""}
+          <span class="card-badge ${badgeClass}">${bookingText(player.badge || "PROSPECT")}</span>
+          ${player.scholarship ? `<span class="card-scholarship">${bookingText(player.scholarship)}</span>` : ""}
         </div>
-        <img class="card-player-img" src="${player.image || "assets/images/logo.jpg"}" alt="${player.name}" style="cursor: zoom-in;" onclick="window.openGenericLightbox('${player.image}', '${player.name} - ${player.role}')">
+        <img class="card-player-img" src="${academyAsset(player.image)}" alt="${bookingText(player.name)}" style="cursor: zoom-in;">
         <div class="card-info">
-          <h3 class="card-name">${player.name}</h3>
-          <span class="card-role">${player.role}</span>
+          <h3 class="card-name">${bookingText(player.name)}</h3>
+          <span class="card-role">${bookingText(player.role)}</span>
         </div>
         <div class="card-stats-grid">
           ${statsHTML}
         </div>
-        <div class="card-achievement">${player.achievement || "Rising Star"}</div>
+        <div class="card-achievement">${bookingText(player.achievement || "Rising Star")}</div>
       </div>
     `;
 
+    const portrait=card.querySelector('.card-player-img');
+    portrait.addEventListener('click',()=>window.openGenericLightbox(portrait.src,player.name+' - '+player.role));
     grid.appendChild(card);
 
     if (window.revealObserver) {
@@ -2126,81 +2017,17 @@ function initMagneticButtons() {
 // ==========================================================================
 
 let selectedProductForCheckout = null;
-let appliedCheckoutCoupon = null;
-
-async function validateCouponCode(code, originalPrice, productId) {
-  if (window.isMockSession || !window.supabaseClient) {
-    if (code.toUpperCase() === 'WELCOME8') {
-      return { valid: true, discountType: 'percentage', discountValue: 8, message: "Welcome Coupon Applied! (8% Off)" };
-    } else {
-      return { valid: false, message: "Invalid coupon code." };
-    }
-  }
-
-  try {
-    const { data, error } = await window.supabaseClient
-      .from('coupon_codes')
-      .select('*')
-      .eq('code', code.toUpperCase())
-      .single();
-
-    if (error || !data) {
-      return { valid: false, message: "Coupon code not found." };
-    }
-
-    if (!data.is_active) {
-      return { valid: false, message: "This coupon is no longer active." };
-    }
-
-    if (data.expiry_date && new Date(data.expiry_date) < new Date()) {
-      return { valid: false, message: "This coupon has expired." };
-    }
-
-    const currentUses = (data.uses_count !== undefined) ? data.uses_count : (data.usage_count || 0);
-    if (data.usage_limit !== null && currentUses >= data.usage_limit) {
-      return { valid: false, message: "This coupon usage limit has been reached." };
-    }
-
-    // Minimum purchase check
-    if (data.min_purchase_amount && originalPrice < data.min_purchase_amount) {
-      return { valid: false, message: `Minimum purchase of ₹${data.min_purchase_amount} required.` };
-    }
-
-    // Product-specific check
-    if (data.product_ids && Array.isArray(data.product_ids) && data.product_ids.length > 0) {
-      if (!productId || !data.product_ids.includes(productId)) {
-        return { valid: false, message: "This coupon is not valid for this product." };
-      }
-    }
-
-    const discountType = data.discount_type || 'percentage';
-    const discountVal = discountType === 'fixed' ? (data.discount_amount || 0) : (data.discount_percent || 0);
-
-    return {
-      valid: true,
-      discountType: discountType,
-      discountValue: discountVal,
-      message: discountType === 'fixed'
-        ? `Coupon Applied! (₹${discountVal} Off)`
-        : `Coupon Applied! (${discountVal}% Off)`
-    };
-  } catch (err) {
-    console.error("Coupon validation error:", err);
-    return { valid: false, message: "Error validating coupon. Please try again." };
-  }
-}
-
 window.openCheckoutModal = function(productId, productName, productPrice, productImg) {
   const modal = document.getElementById("checkoutModal");
   if (!modal) return;
 
   selectedProductForCheckout = {
+    requestId:crypto.randomUUID(),
     id: productId,
     name: productName,
     price: productPrice,
     image: productImg
   };
-  appliedCheckoutCoupon = null;
 
   document.getElementById("checkoutProductImg").src = productImg;
   document.getElementById("checkoutProductName").textContent = productName;
@@ -2212,7 +2039,6 @@ window.openCheckoutModal = function(productId, productName, productPrice, produc
   document.getElementById("checkoutSubtotal").textContent = `₹${productPrice.toLocaleString('en-IN')}`;
   document.getElementById("checkoutTotal").textContent = `₹${productPrice.toLocaleString('en-IN')}`;
   
-  document.getElementById("checkoutDiscountRow").style.display = "none";
   const msgEl = document.getElementById("checkoutCouponMessage");
   msgEl.style.display = "none";
   msgEl.textContent = "";
@@ -2232,7 +2058,6 @@ window.openCheckoutModal = function(productId, productName, productPrice, produc
 function initProShopCheckout() {
   const modal = document.getElementById("checkoutModal");
   const closeBtn = document.getElementById("closeCheckoutModal");
-  const applyCouponBtn = document.getElementById("btnApplyCheckoutCoupon");
   const checkoutForm = document.getElementById("checkoutForm");
   const backBtn = document.getElementById("btnBackToCheckoutForm");
   const confirmPaymentBtn = document.getElementById("btnSimulateCheckoutPayment");
@@ -2244,57 +2069,11 @@ function initProShopCheckout() {
     modal.style.display = "none";
   });
 
-  applyCouponBtn.addEventListener("click", async () => {
-    const couponInput = document.getElementById("checkoutCoupon");
-    const code = couponInput.value.trim().toUpperCase();
-    const msgEl = document.getElementById("checkoutCouponMessage");
-    
-    if (!code) {
-      msgEl.textContent = "Please enter a coupon code.";
-      msgEl.style.color = "#EF4444";
-      msgEl.style.display = "block";
-      return;
-    }
-
-    applyCouponBtn.disabled = true;
-    applyCouponBtn.textContent = "Verifying...";
-
-    const res = await validateCouponCode(code, selectedProductForCheckout.price, selectedProductForCheckout.id);
-    
-    applyCouponBtn.disabled = false;
-    applyCouponBtn.textContent = "Apply";
-
-    if (res.valid) {
-      appliedCheckoutCoupon = {
-        code: code,
-        discountType: res.discountType,
-        discountValue: res.discountValue
-      };
-      
-      let discAmt = 0;
-      if (res.discountType === 'fixed') {
-        discAmt = Math.min(res.discountValue, selectedProductForCheckout.price);
-      } else {
-        discAmt = Math.round(selectedProductForCheckout.price * (res.discountValue / 100));
-      }
-      const totalAmt = selectedProductForCheckout.price - discAmt;
-      
-      document.getElementById("checkoutDiscount").textContent = `₹${discAmt.toLocaleString('en-IN')}`;
-      document.getElementById("checkoutDiscountRow").style.display = "flex";
-      document.getElementById("checkoutTotal").textContent = `₹${totalAmt.toLocaleString('en-IN')}`;
-      
-      msgEl.textContent = res.message;
-      msgEl.style.color = "#10B981";
-      msgEl.style.display = "block";
-    } else {
-      appliedCheckoutCoupon = null;
-      document.getElementById("checkoutDiscountRow").style.display = "none";
-      document.getElementById("checkoutTotal").textContent = `₹${selectedProductForCheckout.price.toLocaleString('en-IN')}`;
-      
-      msgEl.textContent = res.message;
-      msgEl.style.color = "#EF4444";
-      msgEl.style.display = "block";
-    }
+  const couponInput = document.getElementById('checkoutCoupon');
+  const couponMessage = document.getElementById('checkoutCouponMessage');
+  couponInput.addEventListener('input', () => {
+    couponMessage.textContent = 'The academy checks the code when you submit. The confirmed order shows the final amount.';
+    couponMessage.style.display = couponInput.value.trim() ? 'block' : 'none';
   });
 
   checkoutForm.addEventListener("submit", async (e) => {
@@ -2309,43 +2088,28 @@ function initProShopCheckout() {
       return;
     }
 
-    const price = selectedProductForCheckout.price;
-    let discAmt = 0;
-    if (appliedCheckoutCoupon) {
-      if (appliedCheckoutCoupon.discountType === 'fixed') {
-        discAmt = Math.min(appliedCheckoutCoupon.discountValue, price);
-      } else {
-        discAmt = Math.round(price * (appliedCheckoutCoupon.discountValue / 100));
-      }
-    }
-    const finalAmount = price - discAmt;
-    const orderId = 'RSA-SHOP-' + Math.random().toString(36).substr(2, 6).toUpperCase();
-
-    document.getElementById("checkoutPaymentAmount").textContent = `₹${finalAmount.toLocaleString('en-IN')}`;
-    const upiLink = `upi://pay?pa=renegadessportsarena@okaxis&pn=Renegades%20Sports%20Arena&am=${finalAmount}&cu=INR&tn=${encodeURIComponent(orderId)}`;
-    
-    const qrContainer = document.getElementById("checkoutQrContainer");
-    qrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiLink)}" alt="Scan to Pay">`;
-
     const submit=checkoutForm.querySelector('button[type="submit"]');
     if(submit.disabled) return;
     submit.disabled=true;
-    try {
+    try{
       const product=selectedProductForCheckout;
-      const {error}=await window.supabaseClient.from('shop_orders').insert({
-        customer_name:name,customer_email:email,customer_phone:phone,
-        product_name:product.name,quantity:1,total_amount:finalAmount,status:'pending_payment',
-        additional_notes:orderId,
-        items:[{product_id:product.id,product_name:product.name,price,quantity:1,
-          coupon:appliedCheckoutCoupon?.code||null,discount:discAmt}]
+      const {data,error}=await window.supabaseClient.rpc('place_kit',{
+        skus:product.skus||[product.id], buyer:name,mail:email,phone,
+        coupon:couponInput.value.trim().toUpperCase()||null,request:product.requestId
       });
       if(error) throw error;
-      product.orderReference=orderId;
-    } catch(error) {
-      console.error('Shop order could not be saved:',error.message);
-      alert('Order could not be saved. Please contact the academy before paying.');
+      if(selectedProductForCheckout!==product) return;
+      if(!data?.reference || data.amount==null || !Number.isFinite(Number(data.amount))) throw Error('Missing order confirmation');
+      product.orderReference=data.reference;
+      product.total=Number(data.amount);
+      document.getElementById('checkoutPaymentAmount').textContent='INR '+product.total.toLocaleString('en-IN');
+      document.getElementById('checkoutQrContainer').textContent='Keep this order reference for manual payment with the academy: '+data.reference;
+    }catch(err){
+      console.error('Order request failed',err.code);
+      couponMessage.textContent='Order unconfirmed. Check the code and availability with the academy before retrying.';
+      couponMessage.style.display='block';
       return;
-    } finally {submit.disabled=false;}
+    }finally{submit.disabled=false;}
 
     document.getElementById("checkoutStep-1").style.display = "none";
     document.getElementById("checkoutStep-2").style.display = "block";
@@ -2360,19 +2124,7 @@ function initProShopCheckout() {
     confirmPaymentBtn.disabled = true;
     confirmPaymentBtn.textContent = "Opening order…";
 
-    const name = document.getElementById("checkoutName").value.trim();
-    const email = document.getElementById("checkoutEmail").value.trim();
-    const phone = document.getElementById("checkoutPhone").value.trim();
-    const price = selectedProductForCheckout.price;
-    let discAmt = 0;
-    if (appliedCheckoutCoupon) {
-      if (appliedCheckoutCoupon.discountType === 'fixed') {
-        discAmt = Math.min(appliedCheckoutCoupon.discountValue, price);
-      } else {
-        discAmt = Math.round(price * (appliedCheckoutCoupon.discountValue / 100));
-      }
-    }
-    const finalAmount = price - discAmt;
+    const finalAmount=selectedProductForCheckout.total;
     const orderId=selectedProductForCheckout.orderReference;
     if(!orderId) {
       confirmPaymentBtn.disabled=false;
@@ -2382,26 +2134,6 @@ function initProShopCheckout() {
     document.getElementById("checkoutConfirmOrderId").textContent = orderId;
     document.getElementById("checkoutConfirmProductName").textContent = selectedProductForCheckout.name;
     document.getElementById("checkoutConfirmTotalPaid").textContent = `₹${finalAmount.toLocaleString('en-IN')}`;
-
-    if (window.sendOrderConfirmationEmail) {
-      window.sendOrderConfirmationEmail(email, name, orderId, selectedProductForCheckout.name, finalAmount);
-    }
-    if (window.WhatsAppNotificationService && window.WhatsAppNotificationService.send) {
-      window.WhatsAppNotificationService.send(phone, 'shop_order', {
-        name: name,
-        orderId: orderId,
-        productName: selectedProductForCheckout.name,
-        amount: finalAmount
-      });
-    }
-
-    if (typeof confetti === "function") {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    }
 
     confirmPaymentBtn.disabled = false;
     confirmPaymentBtn.textContent = "VIEW ORDER";
@@ -2449,6 +2181,7 @@ function initProShopCheckout() {
       if (priceTotal === 0) priceTotal = 12790;
 
       window.openCheckoutModal("full-kit", "Renegades Cricket Full Kit Package", priceTotal, "assets/images/logo.jpg");
+      selectedProductForCheckout.skus=[bat,pad,glove,protection,bag].map(p=>p?.id);
     });
   }
 
@@ -2482,6 +2215,7 @@ function initProShopCheckout() {
       if (selectedItems.length === 0) return;
 
       window.openCheckoutModal("custom-kit", `Custom Cricket Kit (${selectedItems.length} items)`, finalSubtotal, "assets/images/logo.jpg");
+      selectedProductForCheckout.skus=selects.map(s=>s.element?.value).filter(v=>v && v!=="none");
     });
   }
 }

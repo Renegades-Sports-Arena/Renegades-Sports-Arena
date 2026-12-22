@@ -12,7 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 3. Wait for Supabase to connect and initialize database loading
   initDatabaseData();
-  initTourCouponVerification();
 });
 
 /* ==========================================================================
@@ -93,20 +92,21 @@ async function fetchAllData() {
       .from("tournaments")
       .select("*")
       .order("start_date", { ascending: true });
-    if (!tErr) globalTournaments = tournaments || [];
+    if (!tErr) globalTournaments = (tournaments || []).map(t=>({...t,id:String(t.id),name:t.title,sport_type:t.sport,
+      age_category:t.category,registration_status:t.registration_open?'open':'closed',poster_url:t.banner_image}));
 
     // 2. Fetch teams
     const { data: teams, error: tmErr } = await window.supabaseClient
-      .from("teams")
+      .from("team_directory")
       .select("*");
-    if (!tmErr) globalTeams = teams || [];
+    if (!tmErr) globalTeams = (teams || []).map(t=>({...t,tournament_id:String(t.tournament_id)}));
 
     // 3. Fetch fixtures
     const { data: fixtures, error: fErr } = await window.supabaseClient
       .from("fixtures")
       .select("*")
       .order("match_date", { ascending: true });
-    if (!fErr) globalFixtures = fixtures || [];
+    if (!fErr) globalFixtures = (fixtures || []).map(t=>({...t,tournament_id:String(t.tournament_id)}));
 
     // 4. Fetch results
     const { data: results, error: rErr } = await window.supabaseClient
@@ -211,31 +211,35 @@ function renderTournaments() {
     const poster = t.poster_url || "assets/images/cricket_ground_backdrop.jpg";
 
     card.innerHTML = `
-      <div class="tournament-card-header" style="background-image: url('${poster}');">
-        <span class="tournament-sport-badge">${t.sport_type}</span>
+      <div class="tournament-card-header">
+        <span class="tournament-sport-badge">${bookingText(t.sport_type)}</span>
         <span class="tournament-status-badge ${regStatus}">${statusText}</span>
-        <h3 class="tournament-name-title">${t.name}</h3>
+        <h3 class="tournament-name-title">${bookingText(t.name)}</h3>
       </div>
       <div class="tournament-card-body">
         <div class="tournament-meta-detail">
-          <span>📍</span> <span>${t.venue}</span>
+          <span>📍</span> <span>${bookingText(t.venue)}</span>
         </div>
         <div class="tournament-meta-detail">
           <span>📅</span> <span>${t.start_date} to ${t.end_date}</span>
         </div>
         <div class="tournament-meta-detail">
-          <span>👦</span> <span>Category: ${t.age_category}</span>
+          <span>👦</span> <span>Category: ${bookingText(t.age_category)}</span>
         </div>
       </div>
       <div class="tournament-card-actions">
         ${regStatus === 'open' 
-          ? `<button class="btn btn-primary" onclick="openRegistrationFlow('${t.id}', '${t.name}', '${t.age_category}')">REGISTER</button>`
+          ? `<button class="btn btn-primary" data-register>REGISTER</button>`
           : `<button class="btn btn-secondary" disabled style="opacity: 0.5; cursor: not-allowed;">CLOSED</button>`
         }
         <button class="btn btn-outline-orange" onclick="switchDashboardTab('brackets', '${t.id}')">FIXTURES</button>
         <button class="btn btn-outline-orange" onclick="switchDashboardTab('standings', '${t.id}')">STANDINGS</button>
       </div>
     `;
+    const image=new URL(poster,location.href);
+    if(image.protocol==='https:'||image.origin===location.origin)
+      card.querySelector('.tournament-card-header').style.backgroundImage='url('+JSON.stringify(image.href)+')';
+    card.querySelector('[data-register]')?.addEventListener('click',()=>openRegistrationFlow(t.id,t.name,t.age_category));
     container.appendChild(card);
   });
 }
@@ -599,8 +603,7 @@ function renderPointsStandings() {
 /* ==========================================================================
    REGISTRATION SYSTEM & UPI PAYMENT SCANNER FLOW
    ========================================================================== */
-let tourAppliedCoupon = null;
-const originalTourFee = 1500;
+
 
 window.openRegistrationFlow = function(tournamentId, name, ageCategory) {
   const modal = document.getElementById("registrationModal");
@@ -611,16 +614,9 @@ window.openRegistrationFlow = function(tournamentId, name, ageCategory) {
   document.getElementById("regAgeGroup").value = ageCategory;
   
   // Clear coupon inputs and messages
-  tourAppliedCoupon = null;
   const couponInput = document.getElementById("regCouponCode");
   if (couponInput) couponInput.value = "";
   
-  const msgEl = document.getElementById("regCouponMessage");
-  if (msgEl) {
-    msgEl.style.display = "none";
-    msgEl.textContent = "";
-  }
-
   // Set default Step 1 visible
   showRegStep(1);
   modal.classList.add("active");
@@ -669,20 +665,7 @@ if (regForm) {
       return;
     }
 
-    const discAmt = tourAppliedCoupon ? Math.round(originalTourFee * (tourAppliedCoupon.discountPercent / 100)) : 0;
-    const finalAmount = originalTourFee - discAmt;
-
-    // Load QR Code dynamically for simulated UPI
-    const paymentQrContainer = document.getElementById("paymentQrCodeContainer");
-    const upiLink = `upi://pay?pa=renegadessportsarena@okaxis&pn=Renegades%20Sports%20Arena&am=${finalAmount}&cu=INR&tn=Tournament%20Registration`;
-    paymentQrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiLink)}" alt="Scan to Pay">`;
-
-    // Update final amount label in step 2
-    const step2P = document.querySelector("#regStep-2 p");
-    if (step2P) {
-      step2P.innerHTML = `Scan the QR code below from any UPI app (GPay, PhonePe, Paytm) to complete registration fees of <strong class="text-orange">₹${finalAmount.toLocaleString('en-IN')}</strong>.`;
-    }
-
+    document.querySelector('#regStep-2 p').textContent='Submit your entry for academy review. Fees and discounts require confirmation before payment.';
     showRegStep(2);
   });
 }
@@ -693,7 +676,7 @@ if (btnBackToForm) {
   btnBackToForm.addEventListener("click", () => showRegStep(1));
 }
 
-// Simulate mock payment
+// Submit a pending entry
 const btnSimulatePayment = document.getElementById("btnSimulatePayment");
 if (btnSimulatePayment) {
   btnSimulatePayment.addEventListener("click", async () => {
@@ -706,60 +689,13 @@ if (btnSimulatePayment) {
     const contactEmail = document.getElementById("regEmail").value;
     const contactPhone = document.getElementById("regPhone").value;
     const ageCategory = document.getElementById("regAgeGroup").value;
-    const passCode = "RSA-" + Math.random().toString(36).substr(2, 5).toUpperCase();
-    const selectedTournament = globalTournaments.find(t => t.id === tournamentId);
-    
-    const discAmt = tourAppliedCoupon ? Math.round(originalTourFee * (tourAppliedCoupon.discountPercent / 100)) : 0;
-    const finalAmount = originalTourFee - discAmt;
-
+    const selectedTournament=globalTournaments.find(t=>t.id===tournamentId);
     try {
-      // 1. Save registration into Supabase
-      const { data, error } = await window.supabaseClient
-        .from("registrations")
-        .insert([{
-          tournament_id: tournamentId,
-          registration_type: regType,
-          registrant_name: registrantName,
-          contact_email: contactEmail,
-          contact_phone: contactPhone,
-          age_category: ageCategory,
-          payment_status: "pending",
-          qr_pass_code: passCode
-        }])
-        .select();
-
-      if (error) throw error;
-
-      // 2. Increment coupon uses and insert coupon usage
-      if (tourAppliedCoupon && window.supabaseClient) {
-        let couponId = tourAppliedCoupon.id;
-        
-        // Fetch coupon ID if not present
-        const { data: couponData } = await window.supabaseClient
-          .from("coupon_codes")
-          .select("id, uses_count")
-          .eq("code", tourAppliedCoupon.code)
-          .maybeSingle();
-
-        if (couponData) {
-          couponId = couponData.id;
-          
-          await window.supabaseClient
-            .from("coupon_codes")
-            .update({ uses_count: couponData.uses_count + 1 })
-            .eq("id", couponData.id);
-
-          await window.supabaseClient
-            .from("coupon_usage")
-            .insert([{
-              coupon_id: couponId,
-              user_id: null,
-              applied_to: 'tournament',
-              reference_id: data[0].id,
-              discount_amount: discAmt
-            }]);
-        }
-      }
+      const {data:passCode,error}=await window.supabaseClient.rpc('submit_entry',{
+        tournament:tournamentId,kind:regType,entrant:registrantName,mail:contactEmail,
+        phone:contactPhone,category:ageCategory,coupon:document.getElementById('regCouponCode').value.trim().toUpperCase()||null
+      });
+      if(error || !passCode) throw error || new Error('Missing registration reference');
 
       // 3. Generate and display print ticket pass
       document.getElementById("ticketTournamentName").textContent = selectedTournament?.name || "RSA Championship";
@@ -771,18 +707,7 @@ if (btnSimulatePayment) {
       const ticketQrContainer = document.getElementById("ticketQrImageContainer");
       ticketQrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(passCode)}" alt="RSA Pass QR">`;
 
-      // 4. Send dispatches (email and WhatsApp)
-      if (window.sendRegistrationConfirmationEmail) {
-        window.sendRegistrationConfirmationEmail(contactEmail, registrantName, selectedTournament?.name || "Renegades Tournament", passCode, ageCategory);
-      }
-      if (window.WhatsAppNotificationService && window.WhatsAppNotificationService.send) {
-        window.WhatsAppNotificationService.send(contactPhone, 'tournament_registration', {
-          name: registrantName,
-          tournamentName: selectedTournament?.name || "Tournament",
-          passCode: passCode
-        });
-      }
-
+      // Registration triggers enqueue customer notifications.
       // 5. Move to Step 3 and trigger success celebrations (confetti)
       btnSimulatePayment.disabled = false;
       btnSimulatePayment.textContent = "SUBMIT REGISTRATION";
@@ -873,94 +798,3 @@ window.switchDashboardTab = function(tabName, selectTournamentId = null) {
     });
   }
 };
-
-// ==========================================================================
-// TOURNAMENT COUPON CODES MANAGER
-// ==========================================================================
-
-async function validateTourCouponCode(code) {
-  if (!window.supabaseClient) {
-    if (code.toUpperCase() === 'WELCOME8') {
-      return { valid: true, discountPercent: 8, message: "Welcome Coupon Applied! (8% Off)" };
-    } else {
-      return { valid: false, message: "Invalid coupon code." };
-    }
-  }
-
-  try {
-    const { data, error } = await window.supabaseClient
-      .from('coupon_codes')
-      .select('*')
-      .eq('code', code.toUpperCase())
-      .single();
-
-    if (error || !data) {
-      return { valid: false, message: "Coupon code not found." };
-    }
-
-    if (!data.is_active) {
-      return { valid: false, message: "This coupon is no longer active." };
-    }
-
-    if (data.expiry_date && new Date(data.expiry_date) < new Date()) {
-      return { valid: false, message: "This coupon has expired." };
-    }
-
-    if (data.usage_limit !== null && data.uses_count >= data.usage_limit) {
-      return { valid: false, message: "This coupon usage limit has been reached." };
-    }
-
-    return {
-      valid: true,
-      discountPercent: data.discount_percent,
-      id: data.id,
-      message: `Coupon Applied! (${data.discount_percent}% Off)`
-    };
-  } catch (err) {
-    console.error("Coupon validation error:", err);
-    return { valid: false, message: "Error validating coupon. Please try again." };
-  }
-}
-
-function initTourCouponVerification() {
-  const applyBtn = document.getElementById("btnApplyRegCoupon");
-  if (!applyBtn) return;
-
-  applyBtn.addEventListener("click", async () => {
-    const codeInput = document.getElementById("regCouponCode");
-    const code = codeInput.value.trim().toUpperCase();
-    const msgEl = document.getElementById("regCouponMessage");
-    
-    if (!code) {
-      msgEl.textContent = "Please enter a coupon code.";
-      msgEl.style.color = "#EF4444";
-      msgEl.style.display = "block";
-      return;
-    }
-
-    applyBtn.disabled = true;
-    applyBtn.textContent = "Checking...";
-
-    const res = await validateTourCouponCode(code);
-    
-    applyBtn.disabled = false;
-    applyBtn.textContent = "Apply";
-
-    if (res.valid) {
-      tourAppliedCoupon = {
-        code: code,
-        discountPercent: res.discountPercent,
-        id: res.id
-      };
-      
-      msgEl.textContent = res.message;
-      msgEl.style.color = "#10B981";
-      msgEl.style.display = "block";
-    } else {
-      tourAppliedCoupon = null;
-      msgEl.textContent = res.message;
-      msgEl.style.color = "#EF4444";
-      msgEl.style.display = "block";
-    }
-  });
-}

@@ -44,13 +44,14 @@ async function initAdminExtensions() {
 async function fetchAdminData() {
   try {
     const { data: tournaments } = await window.supabaseClient.from("tournaments").select("*").order("start_date", { ascending: true });
-    adminTournaments = tournaments || [];
+    adminTournaments = (tournaments || []).map(t=>({...t,id:String(t.id),name:t.title,sport_type:t.sport,
+      age_category:t.category,registration_status:t.registration_open?'open':'closed',poster_url:t.banner_image}));
 
     const { data: teams } = await window.supabaseClient.from("teams").select("*");
-    adminTeams = teams || [];
+    adminTeams = (teams || []).map(t=>({...t,tournament_id:String(t.tournament_id)}));
 
     const { data: fixtures } = await window.supabaseClient.from("fixtures").select("*").order("match_date", { ascending: true });
-    adminFixtures = fixtures || [];
+    adminFixtures = (fixtures || []).map(t=>({...t,tournament_id:String(t.tournament_id)}));
 
     const { data: results } = await window.supabaseClient.from("results").select("*");
     adminResults = results || [];
@@ -280,7 +281,8 @@ function initTournamentCMS() {
       return;
     }
 
-    const payload = { name, sport_type, age_category, venue, start_date, end_date, registration_status, poster_url };
+    const payload = {title:name,sport:sport_type,category:age_category,venue,start_date,end_date,
+      registration_open:registration_status==='open',banner_image:poster_url};
 
     try {
       if (id) {
@@ -1794,7 +1796,7 @@ async function initMediaManagerCMS() {
 
         let preview = "📁";
         if (fileType.startsWith("image/")) {
-          preview = `<img src="${publicUrl}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;">`;
+          preview = `<img src="${portalText(publicUrl)}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;">`;
         } else if (fileType.startsWith("audio/")) {
           preview = "🎵";
         } else if (fileType.startsWith("video/")) {
@@ -1803,11 +1805,11 @@ async function initMediaManagerCMS() {
 
         tr.innerHTML = `
           <td>${preview}</td>
-          <td><strong>${file.name}</strong></td>
+          <td><strong>${portalText(file.name)}</strong></td>
           <td>${fileType}</td>
-          <td><input type="text" readonly value="${publicUrl}" class="form-input" style="font-size:0.75rem; padding:0.25rem;" onclick="this.select(); document.execCommand('copy'); alert('Link copied to clipboard!')"></td>
+          <td><input type="text" readonly value="${portalText(publicUrl)}" class="form-input" style="font-size:0.75rem; padding:0.25rem;" onclick="this.select(); document.execCommand('copy'); alert('Link copied to clipboard!')"></td>
           <td>
-            <button type="button" class="btn-save-master" style="padding:0.4rem 0.6rem; font-size:0.75rem; background:#EF4444; box-shadow:none;" onclick="deleteMediaFile('${file.name}')">Delete</button>
+            <button type="button" class="btn-save-master" style="padding:0.4rem 0.6rem; font-size:0.75rem; background:#EF4444; box-shadow:none;" data-file="${portalText(file.name)}" onclick="deleteMediaFile(this.dataset.file)">Delete</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -1838,7 +1840,8 @@ async function initMediaManagerCMS() {
 
     try {
       // Upload file to Supabase storage bucket "media"
-      const fileExt = file.name.split(".").pop();
+      const fileExt = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/wav':'wav','application/pdf':'pdf'}[file.type];
+      if(!fileExt || !file.size) throw new Error('Choose a nonempty image, audio, video or PDF file.');
       const fileName = `${Date.now()}_${Math.random().toString(36).substr(2, 5)}.${fileExt}`;
 
       const { data, error } = await client.storage

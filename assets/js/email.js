@@ -441,7 +441,7 @@ async function sendTrialBookingEmails(details) {
             playerHtml
         );
         playerSuccess = true;
-        console.log("[Email Service] Player confirmation email sent successfully.");
+        console.log("[Email Service] Player confirmation email request accepted. Delivery unverified.");
     } catch (err) {
         console.error("[Email Service] Failed to send player confirmation email:", err);
     }
@@ -455,7 +455,7 @@ async function sendTrialBookingEmails(details) {
             adminHtml
         );
         adminSuccess = true;
-        console.log("[Email Service] Admin notification email sent successfully.");
+        console.log("[Email Service] Admin notification email request accepted. Delivery unverified.");
     } catch (err) {
         console.error("[Email Service] Failed to send admin notification email:", err);
     }

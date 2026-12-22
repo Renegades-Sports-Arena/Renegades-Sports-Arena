@@ -26,8 +26,8 @@
   <link rel="sitemap" type="application/xml" title="Sitemap" href="sitemap.xml">
 
   <!-- Style Sheets -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261219academy2">
-  <link rel="stylesheet" href="assets/css/mlb_tournaments.css?v=20261219academy2">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261222academy3">
+  <link rel="stylesheet" href="assets/css/mlb_tournaments.css?v=20261222academy3">
 
   <!-- Favicon Mock -->
   <link rel="icon" type="image/png" href="assets/images/logo.jpg">
@@ -75,10 +75,11 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/editorial.css?v=20261219academy2">
-  <script src="assets/js/theme.js?v=20261219academy2"></script>
-<script src="assets/js/editorial.js?v=20261219academy2" defer></script>
-  <link rel="stylesheet" href="assets/css/academy.css?v=20261219academy2">
+  <link rel="stylesheet" href="assets/css/editorial.css?v=20261222academy3">
+  <script src="assets/js/theme.js?v=20261222academy3"></script>
+<script src="assets/js/editorial.js?v=20261222academy3" defer></script>
+  <link rel="stylesheet" href="assets/css/academy.css?v=20261222academy3">
+<link rel="stylesheet" href="assets/css/operations.css">
 </head>
 
 <body>
@@ -317,6 +318,7 @@
   <!-- ==========================================================================
        PLAYER DEVELOPMENT PROGRAMS
        ========================================================================== -->
+  <section class="rsa-offers container" data-offers="Top" hidden></section>
   <section class="section section-alt" id="programs">
     <div class="container">
       <div class="section-header reveal-element">
@@ -763,6 +765,7 @@
   <!-- ==========================================================================
        GALLERY SECTION
        ========================================================================== -->
+  <section class="rsa-offers container" data-offers="Home" hidden></section>
   <section class="section section-alt" id="gallery">
     <div class="container">
       <div class="section-header reveal-element">
@@ -838,40 +841,33 @@
           <div class="form-group-row" style="align-items: flex-end; display: flex; gap: 0.75rem;">
             <div class="form-group" style="flex: 2;">
               <label class="form-label">Coupon Code</label>
-              <input type="text" id="checkoutCoupon" class="form-control" placeholder="e.g. WELCOME8" style="background: var(--bg-input); color:#fff; border: 1px solid var(--glass-border); text-transform: uppercase;">
+              <input type="text" id="checkoutCoupon" class="form-control" maxlength="60" placeholder="Optional code" style="background: var(--bg-input); color:#fff; border: 1px solid var(--glass-border); text-transform: uppercase;">
             </div>
-            <button type="button" class="btn btn-outline-orange" id="btnApplyCheckoutCoupon" style="padding: 0.85rem 1rem; margin-bottom: 0.25rem;">Apply</button>
           </div>
-          <div id="checkoutCouponMessage" style="font-size: 0.8rem; margin-top: -0.5rem; margin-bottom: 1rem; display: none;"></div>
+          <div id="checkoutCouponMessage" role="status" style="font-size: 0.8rem; margin-top: -0.5rem; margin-bottom: 1rem; display: none;"></div>
 
           <div class="checkout-summary-box" style="background: rgba(0, 0, 0, 0.2); padding: 1.25rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.03); margin-bottom: 1.5rem;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">
               <span>Subtotal:</span>
               <span id="checkoutSubtotal">₹0</span>
             </div>
-            <div id="checkoutDiscountRow" style="display: none; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem; color: #10B981;">
-              <span>Discount Applied:</span>
-              <span id="checkoutDiscount">₹0</span>
-            </div>
             <div style="height: 1px; background: rgba(255,255,255,0.05); margin: 0.5rem 0;"></div>
             <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; color: #fff;">
-              <span>Total Pay:</span>
+              <span>Before coupon:</span>
               <span id="checkoutTotal" style="color: var(--accent-primary);">₹0</span>
             </div>
           </div>
 
-          <button type="submit" class="btn btn-secondary" style="width: 100%;">PROCEED TO PAYMENT</button>
+          <button type="submit" class="btn btn-secondary" style="width: 100%;">SUBMIT ORDER</button>
         </form>
       </div>
 
       <div id="checkoutStep-2" style="display:none;">
-        <h3 class="registration-step-title" style="text-align: center;">Scan UPI to Pay</h3>
-        <p style="text-align: center; color: var(--text-secondary); font-size: 0.9rem;">Scan the QR code below from any UPI app to complete shop order of <strong class="text-orange" id="checkoutPaymentAmount">₹0</strong>.</p>
+        <h3 class="registration-step-title" style="text-align: center;">Order received</h3>
+        <p style="text-align: center; color: var(--text-secondary); font-size: 0.9rem;">Pending payment of <strong class="text-orange" id="checkoutPaymentAmount">₹0</strong>.</p>
 
         <div class="upi-sim-panel" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; background: rgba(0, 0, 0, 0.3); border-radius: 12px; margin: 1.5rem 0; border: 1px solid var(--glass-border);">
-          <div id="checkoutQrContainer" style="background: #fff; padding: 0.5rem; border-radius: 8px; margin-bottom: 1rem;"></div>
-          <p style="font-family: var(--font-display); font-size: 0.9rem; font-weight: 700; color: #fff; margin: 0;">BHIM UPI PAYMENTS</p>
-          <p style="font-size: 0.75rem; color: var(--text-grey); margin-top: 0.25rem;">Merchant: Renegades Sports Arena</p>
+          <div id="checkoutQrContainer"></div>
         </div>
 
         <div style="display: flex; gap: 1rem;">
@@ -1072,35 +1068,20 @@
           <div class="form-group-row" style="align-items: flex-end; display: flex; gap: 0.75rem;">
             <div class="form-group" style="flex: 2;">
               <label class="form-label">Coupon Code (Optional)</label>
-              <input type="text" id="regCouponCode" class="form-control" placeholder="e.g. WELCOME8" style="background: var(--bg-input); color:#fff; border: 1px solid var(--glass-border); text-transform: uppercase;">
+              <input type="text" id="regCouponCode" class="form-control" maxlength="60" placeholder="Optional code" style="background: var(--bg-input); color:#fff; border: 1px solid var(--glass-border); text-transform: uppercase;">
             </div>
-            <button type="button" class="btn btn-outline-orange" id="btnApplyRegCoupon" style="padding: 0.85rem 1rem; margin-bottom: 0.25rem;">Apply</button>
           </div>
-          <div id="regCouponMessage" style="font-size: 0.8rem; margin-top: -0.5rem; margin-bottom: 1rem; display: none;"></div>
+          <p id="regCouponMessage">The academy reviews coupon requests before confirming fees.</p>
 
-          <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 1.5rem;">PROCEED TO
-            PAYMENT</button>
+          <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 1.5rem;">REVIEW ENTRY</button>
         </form>
       </div>
 
       <!-- Step 2: Simulated UPI Payment Scan -->
       <div class="registration-step" id="regStep-2">
-        <h3 class="registration-step-title" style="text-align: center;">Scan UPI QR Code</h3>
-        <p style="text-align: center; color: var(--text-secondary); font-size: 0.9rem;">Scan the QR code below from any
-          UPI app (GPay, PhonePe, Paytm) to complete registration fees of <strong class="text-orange">₹1,500</strong>.
-        </p>
-
-        <div class="upi-sim-panel">
-          <div class="upi-qrcode-image" id="paymentQrCodeContainer">
-            <!-- Injected by API -->
-          </div>
-          <p style="font-family: var(--font-display); font-size: 0.9rem; font-weight: 700; color: #fff;">BHIM UPI
-            PAYMENTS</p>
-          <p style="font-size: 0.75rem; color: var(--text-grey); margin-top: 0.25rem;">Merchant: Renegades Sports Arena
-          </p>
-        </div>
-
-        <div style="display: flex; gap: 1rem;">
+        <h3 class="registration-step-title">Review registration</h3>
+        <p>Payment is pending academy verification.</p>
+        <div style="display:flex;gap:1rem">
           <button type="button" class="btn btn-outline-orange" id="btnBackToForm" style="flex: 1;">BACK</button>
           <button type="button" class="btn btn-primary" id="btnSimulatePayment" style="flex: 2;">SUBMIT REGISTRATION</button>
         </div>
@@ -1320,7 +1301,7 @@
           <div id="manageBookingPanel" style="display: none;">
             <div class="form-group">
               <label for="manageEmailPhone" class="form-label">Email or Phone Number *</label>
-              <input type="text" id="manageEmailPhone" class="form-control" placeholder="Enter booking email or phone"
+              <input type="text" id="manageEmailPhone" class="form-control" placeholder="Sign in first, then enter exact email or phone"
                 required>
             </div>
             <button type="button" class="btn btn-primary form-submit-btn" id="btnFindBooking" style="width: 100%;">FIND
@@ -1476,6 +1457,7 @@
         <ul class="footer-links-list">
           <li><a href="#home" class="scroll-link">Home</a></li>
           <li><a href="#why-choose-us" class="scroll-link">Why Choose Us</a></li>
+          <li><a href="offers.html">Offers &amp; announcements</a></li>
           <li><a href="#gallery" class="scroll-link">Academy Gallery</a></li>
           <li><a href="#reviews" class="scroll-link">Reviews</a></li>
           <li><a href="queens.html" style="color: #A78BFA; font-weight: 700;">Queens Franchise</a></li>
@@ -1535,17 +1517,18 @@
   </footer>
 
   <!-- Dynamic Javascript Config and Core script -->
-  <script src="assets/js/env.js?v=20261219academy2"></script>
+  <script src="assets/js/env.js?v=20261222academy3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/supabase.js?v=20261219academy2"></script>
-  <script src="assets/js/email.js?v=20261219academy2"></script>
-  <script src="assets/js/notifications_services.js?v=20261219academy2"></script>
-  <script src="assets/js/config.js?v=20261219academy2"></script>
-  <script src="assets/js/audio_manager.js?v=20261219academy2"></script>
-  <script src="assets/js/main.js?v=20261219academy2"></script>
+  <script src="assets/js/supabase.js?v=20261222academy3"></script>
+  <script src="assets/js/email.js?v=20261222academy3"></script>
+  <script src="assets/js/notifications_services.js?v=20261222academy3"></script>
+  <script src="assets/js/config.js?v=20261222academy3"></script>
+  <script src="assets/js/audio_manager.js?v=20261222academy3"></script>
+  <script src="assets/js/main.js?v=20261222academy3"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="assets/js/mlb_tournaments.js?v=20261219academy2"></script>
+  <script src="assets/js/mlb_tournaments.js?v=20261222academy3"></script>
 
+<script src="assets/js/operations.js"></script>
 </body>
 
 </html>

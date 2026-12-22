@@ -41,7 +41,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Handle forms
   document.getElementById("signInForm").addEventListener("submit", handleSignInSubmit);
-  document.getElementById("signUpForm").addEventListener("submit", handleSignUpSubmit);
   document.getElementById("forgotForm").addEventListener("submit", handleForgotSubmit);
   document.getElementById("logoutBtn").addEventListener("click", handleLogout);
 
@@ -110,7 +109,6 @@ function showToast(message, type = "info") {
 function switchAuthTab(tab) {
   // Hide all form panels
   document.getElementById("signInFormContainer").classList.remove("active");
-  document.getElementById("signUpFormContainer").classList.remove("active");
   document.getElementById("forgotFormContainer").classList.remove("active");
 
   const tabBtns = document.querySelectorAll(".auth-tab-btn");
@@ -119,9 +117,6 @@ function switchAuthTab(tab) {
   if (tab === "signin") {
     document.getElementById("signInFormContainer").classList.add("active");
     tabBtns[0].classList.add("active");
-  } else if (tab === "signup") {
-    document.getElementById("signUpFormContainer").classList.add("active");
-    tabBtns[1].classList.add("active");
   } else if (tab === "forgot") {
     document.getElementById("forgotFormContainer").classList.add("active");
   }
@@ -156,6 +151,7 @@ async function handleSignInSubmit(e) {
       .eq("user_id", authData.user.id)
       .single();
 
+    if(profile?.role==='admin') return location.replace('admin.html');
     if (profError || !profile || !['player','parent','coach'].includes(profile.role)) {
       await client.auth.signOut({scope:'local'});
       throw new Error('No academy profile found. Contact the academy to check your account.');
@@ -168,38 +164,6 @@ async function handleSignInSubmit(e) {
   } catch (err) {
     console.error("Live DB auth login error: ", err.message);
     showToast(`Auth Failed: ${err.message}`, "error");
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = originalText;
-  }
-}
-
-async function handleSignUpSubmit(e) {
-  e.preventDefault();
-  const name = document.getElementById("registerName").value.trim();
-  const email = document.getElementById("registerEmail").value.trim();
-  const password = document.getElementById("registerPassword").value;
-  const role = document.getElementById("registerRole").value;
-
-  const submitBtn = e.target.querySelector("button[type='submit']");
-  const originalText = submitBtn.textContent;
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Creating Account...";
-
-  try {
-    const client = window.supabaseClient;
-    if (!client) throw new Error("Supabase client not initialized.");
-
-    if (!['parent','player'].includes(role)) throw new Error('Select a player or parent account.');
-    const { error } = await client.auth.signUp({email,password,options:{
-      data:{name,role},emailRedirectTo:location.origin + location.pathname
-    }});
-    if(error) throw error;
-    showToast('Check your email to confirm your account.', 'success');
-    switchAuthTab('signin');
-  } catch (err) {
-    console.error("Sign up failed: ", err.message);
-    showToast(`Sign up failed: ${err.message}`, "error");
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = originalText;
@@ -222,7 +186,7 @@ async function handleForgotSubmit(e) {
       redirectTo: window.location.origin + window.location.pathname
     });
     if (error) throw error;
-    showToast(`Password reset link dispatched to ${email}!`, "success");
+    showToast('Password reset requested. Check your email.', "success");
     switchAuthTab("signin");
   } catch (err) {
     showToast(`Failed to send reset link: ${err.message}`, "error");
@@ -291,7 +255,9 @@ async function initAuthListener() {
     if(error) throw error;
     if(session?.user && !currentUser) {
       const profile=await resultOf(client.from('profiles').select('*').eq('user_id',session.user.id).maybeSingle());
-      if(profile && ['player','parent','coach'].includes(profile.role)) {
+      if(!profile) return showToast('No linked academy profile. Contact the academy.', 'error');
+      if(profile.role==='admin') return location.replace('admin.html');
+      if(['player','parent','coach'].includes(profile.role)) {
         currentUser=profile;
         await loadDashboard(profile);
       }
@@ -325,7 +291,7 @@ function switchTab(role, tabId) {
     }
   });
 
-  if(role==='coach' && tabId==='fees') showCoachFees();
+
   // Render visualizations specifically
   if (role === "player" && tabId === "performance") {
     renderPlayerSkillsChart(currentUser.id);
@@ -353,7 +319,14 @@ function switchTab(role, tabId) {
 }
 
 // --- LOAD ROLES DASHBOARD ---
+function checkDashboardResults(results){
+  const failure=results.find(result=>result.error);
+  if(failure) throw failure.error;
+  return results;
+}
+
 async function loadDashboard(profile) {
+  if(['player','parent'].includes(profile.role)) window.academySchedule?.(profile.role);
   // Hide Auth section, show logout button
   document.getElementById("authSection").style.display = "none";
   document.getElementById("logoutBtn").style.display = "block";
@@ -443,7 +416,7 @@ async function syncPlayerDashboardData(playerId) {
       ] = await Promise.all([
         client.from("profiles").select("*").eq("id", playerId).maybeSingle(),
         client.from("attendance").select("*").eq("player_id", playerId),
-        client.from("performance_reports").select("*").eq("player_id", playerId),
+        client.from("performance_reports").select("*").eq("player_id", playerId).order("report_date",{ascending:false}).order("created_at",{ascending:false}),
         invoiceList(playerId).then(data=>({data})),
         client.from("announcements").select("*").or("target_role.eq.all,target_role.eq.player").order("created_at", { ascending: false }),
         client.from("certificates").select("*").eq("player_id", playerId),
@@ -452,10 +425,10 @@ async function syncPlayerDashboardData(playerId) {
         Promise.resolve({data:[]}),
         client.from("analytics").select("*").eq("player_id", playerId),
         client.from("player_statistics").select("*").eq("player_id", playerId)
-      ]);
+      ]).then(checkDashboardResults);
 
       if (profData) profile = profData;
-      if(currentUser.portal_revision===1) displayCoaches('player',playerId);
+      displayCoaches('player',playerId);
       playerAttendance = attData || [];
       performance = perfData && perfData.length > 0 ? perfData[0] : null;
       invoices = invData || [];
@@ -488,7 +461,7 @@ async function syncPlayerDashboardData(playerId) {
   document.getElementById("playerAttendanceRate").textContent = `${presenceRate}%`;
 
   // Skill assessments calculations
-  let skillAverage = 0;
+  let skillAverage = "Not assessed";
   if (performance) {
     skillAverage = ((performance.batting + performance.bowling + performance.fielding + performance.fitness) / 4).toFixed(1);
     document.getElementById("playerSkillIndex").textContent = `${skillAverage} / 10`;
@@ -496,9 +469,9 @@ async function syncPlayerDashboardData(playerId) {
     document.getElementById("playerSkillIndex").textContent = "N/A";
   }
 
-  const feesTotal=invoices.reduce((sum,i)=>sum+Math.round(i.balance*100),0)/100;
-  const billLabel=!invoices.length?'No invoices':invoices.some(i=>i.late)?'Overdue':invoices.some(i=>i.label==='Partially Paid')?'Partially Paid':feesTotal?'Due':invoices.every(i=>i.status==='paid')?'Paid':'Due';
-  document.getElementById('playerFeesStatus').textContent=invoices.length?rupees(feesTotal):'—';
+  const feesTotal=invoices.some(i=>i.review)?null:invoices.reduce((sum,i)=>sum+Math.round(i.balance*100),0)/100;
+  const billLabel=feesTotal===null?'Balance under review':!invoices.length?'No invoices':invoices.some(i=>i.late)?'Overdue':invoices.some(i=>i.label==='Partially Paid')?'Partially Paid':feesTotal?'Due':invoices.every(i=>i.status==='paid')?'Paid':'Due';
+  document.getElementById('playerFeesStatus').textContent=invoices.length && feesTotal!==null?rupees(feesTotal):'—';
   document.getElementById('playerFeesSubtext').textContent=billLabel;
 
   // Latest announcements mapping
@@ -579,7 +552,7 @@ async function syncPlayerDashboardData(playerId) {
       `;
     });
 
-    critiqueText.textContent = performance.feedback || "Work hard on basic pitching grip and batting positions.";
+    critiqueText.textContent = performance.feedback || "No feedback recorded.";
   } else {
     skillsBreakdown.innerHTML = `<p class="text-muted text-center">No evaluations posted. Skills are rated 0 by default.</p>`;
     critiqueText.textContent = "Your coach will log critiques and skill progress logs shortly.";
@@ -620,7 +593,7 @@ async function syncPlayerDashboardData(playerId) {
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
       <span class="report-metric-pill">Attendance Rate: ${presencePercentage}%</span>
-      <span class="report-metric-pill">Skill Rating index: ${skillAverage}/10</span>
+      <span class="report-metric-pill">Skill Rating index: ${performance?skillAverage+'/10':skillAverage}</span>
       <span class="report-metric-pill">Fee Billing: ${billLabel}</span>
     </div>
     <p style="color:var(--text-secondary); margin-bottom:0.5rem;"><strong>Technical Assessment Critique:</strong> ${portalText(performance ? performance.feedback : 'No critiques logged yet.')}</p>
@@ -656,9 +629,16 @@ function renderPlayerSkillsChart(playerId) {
   if (!canvas) return;
 
   const db = liveCache;
-  const performance = db.performance_reports.find(p => p.player_id === playerId) || {
-    batting: 5, bowling: 5, fielding: 5, fitness: 5
-  };
+  const performance = db.performance_reports.find(p => p.player_id === playerId);
+  if(!performance){
+    const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle=getComputedStyle(document.body).color;
+    ctx.fillText('No assessment recorded',16,28);
+    const box=document.getElementById('playerSkillsBreakdown');
+    if(box) box.textContent='No assessment recorded';
+    return;
+  }
 
   const scores = [performance.batting, performance.bowling, performance.fielding, performance.fitness];
   const labels = ["Batting", "Bowling", "Fielding", "Fitness"];
@@ -810,12 +790,16 @@ async function deleteAvatarFromStorage(url) {
   try {
     const bucketMarker = "/storage/v1/object/public/avatars/";
     const markerIndex = url.indexOf(bucketMarker);
-    if (markerIndex !== -1 && new URL(url).origin === new URL(window.env.SUPABASE_URL).origin) {
+    if (markerIndex !== -1 && new URL(url).origin === new URL(client.supabaseUrl).origin) {
       const filePath = decodeURIComponent(url.substring(markerIndex + bucketMarker.length));
-      if(filePath.startsWith(currentUser.id+'/') && !filePath.includes('..')) await client.storage.from('avatars').remove([filePath]);
+      if(filePath.startsWith(currentUser.id+'/') && !filePath.includes('..')) {
+        const {error}=await client.storage.from('avatars').remove([filePath]);
+        if(error) throw error;
+      }
     }
   } catch (err) {
     console.error("Failed to delete avatar from storage:", err);
+    showToast("Profile saved, but storage cleanup requires review.","error");
   }
 }
 
@@ -832,8 +816,8 @@ async function handleAvatarUpload(file) {
     throw new Error("File size exceeds 2MB limit.");
   }
 
-  const fileExt = file.name.split('.').pop();
-  const fileName = `avatar-${Date.now()}.${fileExt}`;
+  const fileExt = file.type.split('/')[1];
+  const fileName = `avatar-${crypto.randomUUID()}.${fileExt}`;
   const filePath = `${currentUser.id}/${fileName}`;
 
   const { data, error } = await client.storage
@@ -862,6 +846,7 @@ async function handleAvatarFileChange(e) {
   btnChoose.textContent = "Uploading...";
 
   try {
+    const oldAvatar=currentUser.avatar_url;
     const { publicUrl } = await handleAvatarUpload(file);
 
     // Save directly to profiles
@@ -877,6 +862,7 @@ async function handleAvatarFileChange(e) {
     currentUser = data;
 
     updateAvatarUI(publicUrl);
+    if(oldAvatar!==publicUrl) await deleteAvatarFromStorage(oldAvatar);
     showToast("Profile picture updated successfully!", "success");
   } catch (err) {
     console.error("Avatar change error:", err);
@@ -944,7 +930,7 @@ async function syncParentDashboardData(parentId) {
 
       if (relError) throw relError;
 
-      const studentIds = (rels || []).map(r => r.player_id);
+      const studentIds = (rels || []).filter(r=>r.active!==false).map(r => r.player_id);
 
       let students = [];
       if (studentIds.length > 0) {
@@ -965,12 +951,13 @@ async function syncParentDashboardData(parentId) {
 
       if (annError) throw annError;
 
-      liveCache.parent_student_relations = rels || [];
+      liveCache.parent_student_relations = (rels || []).filter(r=>r.active!==false);
       liveCache.profiles = students || [];
       liveCache.announcements = annData || [];
     } catch (err) {
       console.error("Error loading live parent dashboard data:", err);
-      showToast("Error loading parent dashboard data from live database.", "error");
+      document.getElementById('parentStudentSelector').replaceChildren(new Option('Unable to load children',''));
+      return showToast('Could not load linked children.', 'error');
     }
   }
 
@@ -1036,7 +1023,7 @@ async function parentSelectStudent() {
       ] = await Promise.all([
         client.from("profiles").select("*").eq("id", studentId).maybeSingle(),
         client.from("attendance").select("*").eq("player_id", studentId),
-        client.from("performance_reports").select("*").eq("player_id", studentId),
+        client.from("performance_reports").select("*").eq("player_id", studentId).order("report_date",{ascending:false}).order("created_at",{ascending:false}),
         invoiceList(studentId).then(data=>({data})),
         client.from("certificates").select("*").eq("player_id", studentId),
         client.from("coach_feedback").select("*").eq("player_id", studentId),
@@ -1044,10 +1031,10 @@ async function parentSelectStudent() {
         Promise.resolve({data:[]}),
         client.from("analytics").select("*").eq("player_id", studentId),
         client.from("player_statistics").select("*").eq("player_id", studentId)
-      ]);
+      ]).then(checkDashboardResults);
 
       if(document.getElementById('parentStudentSelector').value!==studentId) return;
-      if(currentUser.portal_revision===1) displayCoaches('parent',studentId);
+      displayCoaches('parent',studentId);
       liveCache.profiles = (liveCache.profiles || []).filter(p => p.id !== studentId).concat(childProf ? [childProf] : []).concat(coachData || []);
       liveCache.attendance = attData || [];
       liveCache.performance_reports = perfData || [];
@@ -1075,20 +1062,20 @@ async function parentSelectStudent() {
 
   // 2. Child evaluation skill rating average
   const performance = db.performance_reports.find(p => p.player_id === studentId);
-  let skillAverage = 0;
+  let skillAverage = "Not assessed";
   if (performance) {
     skillAverage = ((performance.batting + performance.bowling + performance.fielding + performance.fitness) / 4).toFixed(1);
     document.getElementById("parentChildRating").textContent = `${skillAverage} / 10`;
-    document.getElementById("parentCoachFeedback").textContent = performance.feedback || "Doing great! Practice batting alignments regularly.";
+    document.getElementById("parentCoachFeedback").textContent = performance.feedback || "No feedback recorded.";
   } else {
     document.getElementById("parentChildRating").textContent = "N/A";
     document.getElementById("parentCoachFeedback").textContent = "No feedback notes logged by coach yet.";
   }
 
   const invoices = db.payment_history.filter(p => p.player_id === studentId);
-  const feesTotal=invoices.reduce((sum,i)=>sum+Math.round(i.balance*100),0)/100;
-  const billLabel=!invoices.length?'No invoices':invoices.some(i=>i.late)?'Overdue':invoices.some(i=>i.label==='Partially Paid')?'Partially Paid':feesTotal?'Due':invoices.every(i=>i.status==='paid')?'Paid':'Due';
-  document.getElementById('parentFeesValue').textContent=invoices.length?rupees(feesTotal):'—';
+  const feesTotal=invoices.some(i=>i.review)?null:invoices.reduce((sum,i)=>sum+Math.round(i.balance*100),0)/100;
+  const billLabel=feesTotal===null?'Balance under review':!invoices.length?'No invoices':invoices.some(i=>i.late)?'Overdue':invoices.some(i=>i.label==='Partially Paid')?'Partially Paid':feesTotal?'Due':invoices.every(i=>i.status==='paid')?'Paid':'Due';
+  document.getElementById('parentFeesValue').textContent=invoices.length && feesTotal!==null?rupees(feesTotal):'—';
   document.getElementById('parentFeesLabel').textContent=billLabel;
 
   // 4. Attendance Table sync
@@ -1163,7 +1150,7 @@ async function parentSelectStudent() {
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
       <span class="report-metric-pill">Presence Rating: ${presencePercentage}%</span>
-      <span class="report-metric-pill">Average Assessment: ${skillAverage}/10</span>
+      <span class="report-metric-pill">Average Assessment: ${performance?skillAverage+'/10':skillAverage}</span>
       <span class="report-metric-pill">Invoices Due: ${billLabel}</span>
     </div>
     <p style="color:var(--text-secondary); margin-bottom:0.5rem;"><strong>Coaching Critique Note:</strong> ${portalText(performance ? performance.feedback : 'No technical evaluation critiques logged yet.')}</p>
@@ -1186,9 +1173,16 @@ function renderParentSkillsChart(studentId) {
   if (!canvas) return;
 
   const db = liveCache;
-  const performance = db.performance_reports.find(p => p.player_id === studentId) || {
-    batting: 5, bowling: 5, fielding: 5, fitness: 5
-  };
+  const performance = db.performance_reports.find(p => p.player_id === studentId);
+  if(!performance){
+    const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle=getComputedStyle(document.body).color;
+    ctx.fillText('No assessment recorded',16,28);
+    const box=document.getElementById('parentSkillsBreakdown');
+    if(box) box.textContent='No assessment recorded';
+    return;
+  }
 
   const scores = [performance.batting, performance.bowling, performance.fielding, performance.fitness];
   const labels = ["Batting", "Bowling", "Fielding", "Fitness"];
@@ -1226,10 +1220,11 @@ async function syncCoachDashboardData() {
   {
     try {
       const client = window.supabaseClient;
-      const ready=currentUser.portal_revision===1;
-      document.getElementById('coachRosterNote').textContent=ready?'Review players assigned to you.':'Player assignments are awaiting academy setup.';
-      const links=ready?await resultOf(client.from('coach_student_relations').select('*').eq('coach_id',currentUser.id)):[];
+      const note=document.getElementById('coachRosterNote');
+      note.textContent='Loading assigned players...';
+      const links=await resultOf(client.from('coach_student_relations').select('*').eq('coach_id',currentUser.id));
       const ids=links.filter(l=>l.active!==false).map(l=>l.player_id);
+      note.textContent=ids.length?'Review players assigned to you.':'No assignments yet. Contact an administrator.';
       const roster=(table,key='player_id')=>ids.length ? client.from(table).select('*').in(key,ids).throwOnError() : {data:[]};
       const [
         { data: playerData },
@@ -1247,6 +1242,8 @@ async function syncCoachDashboardData() {
       liveCache.session_plans = sessionData || [];
     } catch (err) {
       console.error("Error loading live coach data from Supabase:", err);
+      document.getElementById('coachRosterNote').textContent='Unable to load assignments. Please contact the academy.';
+      liveCache.profiles=[];
       showToast("Error loading coach dashboard data.", "error");
     }
   }
@@ -1254,7 +1251,6 @@ async function syncCoachDashboardData() {
   const db = liveCache;
   const players = db.profiles.filter(p => p.role === "player");
 
-  document.getElementById('feePlayer').replaceChildren(...players.map(p=>new Option(p.name,p.id)));
   // Roster Directory Table
   const rosterTable = document.getElementById("coachStudentRosterTable");
   rosterTable.innerHTML = "";
@@ -1889,7 +1885,7 @@ async function loadStudentStatsForCoach() {
 
   const db = liveCache;
   const performance = db.performance_reports.find(p => p.player_id === sId) || {
-    batting: 5, bowling: 5, fielding: 5, fitness: 5, feedback: ""
+    batting: "", bowling: "", fielding: "", fitness: "", feedback: ""
   };
 
   document.getElementById("evalBatting").value = performance.batting;
@@ -1915,7 +1911,7 @@ async function loadStudentStatsForCoach() {
 }
 
 // ==========================================================================
-// G. SIMULATED COMMUNICATION DISPATCHER
+// G. ACADEMY NOTIFICATIONS
 // ==========================================================================
 function applyAlertTemplate() {
   const template = document.getElementById("alertTemplateSelector").value;
@@ -2023,6 +2019,13 @@ async function refreshInbox(){
     if(role==='parent') ids.push(...liveCache.parent_student_relations.filter(r=>r.parent_id===id && r.active!==false).map(r=>r.player_id));
     const rows=await resultOf(window.supabaseClient.from('notifications').select('*').in('user_id',ids).order('created_at',{ascending:false}));
     if(request!==inboxRequest || currentUser?.id!==id) return;
+    const reads=await resultOf(window.supabaseClient.from('inbox_reads').select('notification').eq('viewer',id));
+    if(request!==inboxRequest || currentUser?.id!==id) return;
+    const seen=new Set(reads.map(r=>r.notification));
+    for(const row of rows){
+      row.is_read=seen.has(row.id) || (row.user_id===id && (row.is_read || row.status==='read'));
+      row.status=row.is_read?'read':'unread';
+    }
     liveCache.notifications=rows;
     const count=rows.filter(unread).length;
     for(const key of ['headerNotificationBadge',role+'UnreadCount']){
@@ -2048,7 +2051,10 @@ async function refreshInbox(){
         box.append(card);
       }
     }
-  }catch(error){showToast('Could not refresh notifications. '+error.message,'error');}
+  }catch(error){
+    document.getElementById('headerNotificationList').textContent='Inbox unavailable. Try again later.';
+    showToast('Could not refresh notifications. '+error.message,'error');
+  }
 }
 const syncNotificationsList=refreshInbox, syncHeaderNotifications=refreshInbox, updateUnreadNotificationsBadge=refreshInbox;
 window.syncNotificationsList=refreshInbox;
@@ -2061,9 +2067,8 @@ async function markNotificationRead(role,one){
     if(!ids.length) return;
     for(let i=0;i<ids.length;i+=80){
       const batch=ids.slice(i,i+80);
-      const updated=await resultOf(window.supabaseClient.from('notifications').update({status:'read',is_read:true})
-        .in('id',batch).select('id,status,is_read'));
-      if(updated.length!==batch.length || updated.some(unread)) throw new Error('Some notifications could not be marked as read.');
+      const updated=await resultOf(window.supabaseClient.rpc('mark_inbox',{ids:batch}));
+      if(updated!==batch.length) throw new Error('Some notifications could not be marked as read.');
     }
     showToast('Marked as read.','success');
   }catch(error){showToast(error.message,'error');}
@@ -2096,9 +2101,7 @@ async function toggleGoalCompletion(playerId, idx, checked) {
           feedback.goals_completed = feedback.goals_completed.filter(i => i !== idx);
         }
 
-        const { error } = currentUser.portal_revision===1
-          ? await client.rpc('portal_goal',{feedback_id:feedback.id,goal_index:idx,completed:checked})
-          : await client.from('coach_feedback').update({goals_completed:feedback.goals_completed}).eq('id',feedback.id).select('id').single();
+        const {error}=await client.rpc('portal_goal',{feedback_id:feedback.id,goal_index:idx,completed:checked});
         if (error) throw error;
         showToast("Goal challenge status updated in Supabase!", "success");
         await syncPlayerDashboardData(playerId);
@@ -2302,9 +2305,9 @@ function renderCoachTeamStatsChart() {
   const db = liveCache;
   const players = db.profiles.filter(p => p.role === "player");
 
-  const ratings = players.map(p => {
+  const ratings = players.filter(p=>db.performance_reports.some(r=>r.player_id===p.id)).map(p => {
     const perf = db.performance_reports.find(r => r.player_id === p.id);
-    const avg = perf ? ((perf.batting + perf.bowling + perf.fielding + perf.fitness) / 4) : 5.0;
+    const avg = perf ? ((perf.batting + perf.bowling + perf.fielding + perf.fitness) / 4) : null;
     return { name: p.name.split(" ")[0], rating: avg };
   });
 
@@ -2319,31 +2322,11 @@ function renderCoachTeamStatsChart() {
     ctx.stroke();
   }
 
-  // Draw Benchmarks
-  // Elite Standard (9.0)
-  const yElite = canvas.height - 40 - (9.0 / 10) * (canvas.height - 80);
-  ctx.strokeStyle = "#00E5FF";
-  ctx.lineWidth = 1;
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  ctx.moveTo(30, yElite);
-  ctx.lineTo(canvas.width - 20, yElite);
-  ctx.stroke();
-  ctx.fillStyle = "#00E5FF";
-  ctx.font = "8px sans-serif";
-  ctx.fillText("Elite Std (9.0)", canvas.width - 80, yElite - 4);
-
-  // Average Standard (6.5)
-  const yAvg = canvas.height - 40 - (6.5 / 10) * (canvas.height - 80);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
-  ctx.beginPath();
-  ctx.moveTo(30, yAvg);
-  ctx.lineTo(canvas.width - 20, yAvg);
-  ctx.stroke();
-  ctx.fillStyle = "#888";
-  ctx.fillText("Acad Avg (6.5)", canvas.width - 80, yAvg - 4);
-
-  ctx.setLineDash([]); // Reset dash
+  if(!ratings.length){
+    ctx.fillStyle=getComputedStyle(document.body).color;
+    ctx.fillText('No assessments recorded',16,28);
+    return;
+  }
 
   // Draw Rating Bars
   const numPlayers = ratings.length;
@@ -2378,13 +2361,13 @@ async function syncCoachTournamentStats() {
   if(!select || !tbody) return;
   try{
     if(!select.options.length){
-      const tournaments=await resultOf(window.supabaseClient.from('tournaments').select('id,name'));
+      const tournaments=await resultOf(window.supabaseClient.from('tournaments').select('id,name:title'));
       for(const t of tournaments) select.add(new Option(t.name,t.id));
     }
     const id=select.value;
     tbody.innerHTML='<tr><td colspan="5">No standings available.</td></tr>';
     if(!id) return;
-    const [teams,games]=await Promise.all(['teams','fixtures'].map(t=>resultOf(window.supabaseClient.from(t).select('*').eq('tournament_id',id))));
+    const [teams,games]=await Promise.all(['team_directory','fixtures'].map(t=>resultOf(window.supabaseClient.from(t).select('*').eq('tournament_id',id))));
     if(!games.length) return;
     const scores=await resultOf(window.supabaseClient.from('results').select('fixture_id,winner_id').in('fixture_id',games.map(g=>g.id)));
     if(select.value!==id || !scores.length) return;
@@ -2423,12 +2406,17 @@ function updateRoleComparison(role) {
   if (!studentId) return;
 
   const perf = db.performance_reports.find(p => p.player_id === studentId);
-  const rating = perf ? ((perf.batting + perf.bowling + perf.fielding + perf.fitness) / 4) : 5.0;
+  const rating = perf ? ((perf.batting + perf.bowling + perf.fielding + perf.fitness) / 4) : null;
 
+  if(!perf){
+    const box=document.getElementById(role==='player'?'playerComparisonResults':'parentComparisonResults');
+    if(box) box.textContent='No assessment recorded';
+    return;
+  }
   const targetSelector = document.getElementById(role === "player" ? "compareTargetSelector" : "parentCompareTargetSelector");
   const targetType = targetSelector ? targetSelector.value : "elite";
   const benchmarkVal = targetType === "elite" ? 9.0 : 6.5;
-  const benchmarkName = targetType === "elite" ? "Elite Academy Standard" : "Academy Average Standard";
+  const benchmarkName = targetType === "elite" ? "Advanced goal" : "Training goal";
 
   const athletePct = rating * 10;
   const benchmarkPct = benchmarkVal * 10;

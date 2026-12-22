@@ -1,0 +1,17 @@
+
+.rsa-directory{background:#faf7f1;color:#202d3b;font:1rem/1.6 system-ui;margin:0}
+.rsa-directory main,.rsa-offers{max-width:66rem;margin:auto;padding:clamp(1rem,4vw,3rem);overflow-wrap:anywhere}
+.rsa-directory a,.rsa-offers a{color:inherit;text-decoration:underline;text-underline-offset:.25em}
+.rsa-tools,.rsa-tools form,.rsa-tools label{display:grid;gap:.75rem;min-width:0}
+.rsa-tools form{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));align-items:end;margin:1rem 0;padding:1rem 0;border-block:1px solid #8795a455}
+.rsa-tools :is(input,textarea,select),#feeAudit :is(input,select){box-sizing:border-box;min-width:0;width:100%;padding:.7rem;background:#faf7f1;color:#182736;border:1px solid #778899;border-radius:4px}
+.rsa-tools button{font:inherit;background:#894522;color:white;cursor:pointer;padding:.7rem;border:0;border-radius:4px;margin:.2rem;white-space:normal}
+.rsa-tools button:disabled{opacity:.6}
+.rsa-story{padding:1.4rem 0;border-top:1px solid #8291a566;overflow-wrap:anywhere;display:flow-root}
+.rsa-story img{width:min(100%,18rem);float:left;margin:0 1.5rem 1rem 0}
+.rsa-story strong{color:#99471f}
+.rsa-story p{white-space:pre-line;margin:.7rem 0}
+[data-theme=dark] .rsa-story strong{color:#9ae4ff}
+[data-theme=dark] .rsa-tools button{background:#95dff5;color:#102237}
+[data-theme=dark] .rsa-directory,[data-theme=dark] .rsa-tools :is(input,textarea,select){background:#14253b;color:#eff7ff}
+@media(max-width:600px){.rsa-story img{float:none;margin-right:0}.rsa-tools>*{min-width:0;overflow-wrap:anywhere}}

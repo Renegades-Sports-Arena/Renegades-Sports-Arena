@@ -1,0 +1,7 @@
+# Netlify publishes the repository root. Keep non-site sources out of HTTP responses.
+/supabase/*          /index.html  404!
+/supabase_schema.sql /index.html  404!
+/tests/*             /index.html  404!
+/release/*           /index.html  404!
+/.env.example        /index.html  404!
+/.vscode/*           /index.html  404!

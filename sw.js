@@ -1,7 +1,10 @@
-const CACHE_NAME = "renegades-arena-20261219academy2";
+const CACHE_NAME = "renegades-arena-20261222academy3";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
+  "./offers.html",
+  "./assets/js/operations.js",
+  "./assets/css/operations.css",
   "./portal.html",
   "./queens.html",
   "./assets/css/style.css",

@@ -2,16 +2,17 @@
 <html lang="en">
 
 <head>
-  <script src="assets/js/theme.js?v=20261219academy2"></script>
+  <script src="assets/js/theme.js?v=20261222academy2"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Renegades Sports Arena | Control Dashboard</title>
 
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261219academy2">
-  <link rel="stylesheet" href="assets/css/admin_extensions.css?v=20261219academy2">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261222academy2">
+  <link rel="stylesheet" href="assets/css/admin_extensions.css?v=20261222academy2">
   <link rel="icon" type="image/png" href="assets/images/logo.jpg">
-  <script src="assets/js/academy.js?v=20261219academy2"></script>
-  <link rel="stylesheet" href="assets/css/academy.css?v=20261219academy2">
+  <script src="assets/js/academy.js?v=20261222academy2"></script>
+  <link rel="stylesheet" href="assets/css/academy.css?v=20261222academy2">
+<link rel="stylesheet" href="assets/css/operations.css">
 </head>
 
 <body>
@@ -26,7 +27,7 @@
       <p>Control Dashboard Access</p>
 
       <form id="loginForm">
-        <label for="loginEmail">Administrator email</label>
+        <label for="loginEmail">Head Coach / Admin email</label>
         <input type="email" id="loginEmail" class="login-input" autocomplete="username" required>
         <label for="loginPassword">Password</label>
         <input type="password" id="loginPassword" class="login-input" placeholder="••••••••"
@@ -51,6 +52,8 @@
 
       <nav class="sidebar-menu" id="sidebarMenu" aria-label="Dashboard Panels">
         <button class="menu-item active" data-target-tab="bookings-tab">Bookings Manager</button>
+        <button class="menu-item" data-target-tab="offers-tab">Offers &amp; Announcements</button>
+        <button class="menu-item" data-target-tab="training-tab">Training &amp; attendance</button>
         <button class="menu-item" data-target-tab="general-tab">General Info</button>
         <button class="menu-item" data-target-tab="hero-tab">Hero Section</button>
         <button class="menu-item" data-target-tab="why-tab">Why Renegades</button>
@@ -73,7 +76,7 @@
         <button class="menu-item" data-target-tab="registrations-cms-tab" style="color: var(--accent);">👥
           Registrations</button>
         <button class="menu-item" data-target-tab="audit-tab">Fees and payment history</button>
-        <button class="menu-item" data-target-tab="relationships-tab">Player assignments</button>
+        <button class="menu-item" data-target-tab="relationships-tab">Accounts &amp; assignments</button>
         <button class="menu-item" data-target-tab="notifications-tab"  style="color: #ffc107;">🔔 Notification
           Center</button>
         <button class="menu-item" data-target-tab="coupons-tab" style="color: #FFB300;">🎫 Coupon Codes</button>
@@ -461,6 +464,7 @@
 
         <!-- Tab 7: Shop Manager -->
         <section class="tab-panel" id="shop-tab">
+          <details><summary>Customer orders</summary><div class="rsa-tools" id="orderManager"></div></details>
           <div class="form-section-card">
             <h3>Shop Header Settings</h3>
             <div class="form-grid">
@@ -969,14 +973,22 @@
         </section>
 
         <!-- Extended Tab: Notification Center -->
+        <section class="tab-panel" id="offers-tab">
+          <h2>Offers &amp; announcements</h2>
+          <div id="offerManager" class="rsa-tools"></div>
+        </section>
+        <section class="tab-panel" id="training-tab">
+          <h2>Training &amp; attendance</h2>
+          <div id="trainingManager" class="rsa-tools"></div>
+        </section>
         <section class="tab-panel" id="audit-tab">
-          <h2>Fee history</h2>
+          <h2>Fees &amp; payment history</h2>
           <label for="auditPlayer">Player</label>
           <select class="form-input" id="auditPlayer"></select>
-          <div id="feeAudit" aria-live="polite"></div>
+          <div id="invoiceManager" class="rsa-tools"></div><div id="feeAudit" aria-live="polite"></div>
         </section>
         <section class="tab-panel" id="relationships-tab">
-          <h2>Player assignments</h2>
+          <h2>Accounts &amp; assignments</h2><div id="accountManager" class="rsa-tools"></div>
           <form id="academyLinks">
             <fieldset>
               <label>Parent or coach<select name="member" required></select></label>
@@ -1501,16 +1513,17 @@
   <!-- Success indicator banner -->
   <div class="save-success-notification" id="successBanner" role="alert">Changes Saved to Browser Storage!</div>
 
-  <script src="assets/js/env.js?v=20261219academy2"></script>
+  <script src="assets/js/env.js?v=20261222academy2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/supabase.js?v=20261219academy2"></script>
-  <script src="assets/js/config.js?v=20261219academy2"></script>
-  <script src="assets/js/email.js?v=20261219academy2"></script>
-  <script src="assets/js/notifications_services.js?v=20261219academy2"></script>
-  <script src="assets/js/audio_manager.js?v=20261219academy2"></script>
-  <script src="assets/js/admin.js?v=20261219academy2"></script>
-  <script src="assets/js/admin_extensions.js?v=20261219academy2"></script>
+  <script src="assets/js/supabase.js?v=20261222academy2"></script>
+  <script src="assets/js/config.js?v=20261222academy2"></script>
+  <script src="assets/js/email.js?v=20261222academy2"></script>
+  <script src="assets/js/notifications_services.js?v=20261222academy2"></script>
+  <script src="assets/js/audio_manager.js?v=20261222academy2"></script>
+  <script src="assets/js/admin.js?v=20261222academy2"></script>
+  <script src="assets/js/admin_extensions.js?v=20261222academy2"></script>
 
+<script src="assets/js/operations.js"></script>
 </body>
 
 </html>

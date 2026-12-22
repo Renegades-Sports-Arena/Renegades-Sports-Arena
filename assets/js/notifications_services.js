@@ -193,7 +193,14 @@ class NotificationDispatcher {
       promises.push(PushNotificationService.send(title, message));
     }
 
-    await Promise.allSettled(promises);
+    const outcomes=await Promise.allSettled(promises);
+    const failed=outcomes.filter(result=>result.status==='rejected'||result.value?.success===false);
+    if(failed.length || persisted.length!==channels.length){
+      const warning='Some alerts could not be saved or queued. Check notification history before retrying.';
+      if(window.showToast) window.showToast(warning,'error');
+      else if(window.isAdminPage) alert(warning);
+      else console.warn(warning);
+    }
     return persisted;
   }
 }
@@ -309,7 +316,7 @@ window.initSupabaseRealtimeSub = initSupabaseRealtimeSub;
 function getSessionId() {
   let sessionId = sessionStorage.getItem("rsa_booking_session_id");
   if (!sessionId) {
-    sessionId = 'sess-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
+    sessionId = crypto.randomUUID();
     sessionStorage.setItem("rsa_booking_session_id", sessionId);
   }
   return sessionId;
@@ -318,37 +325,8 @@ function getSessionId() {
 async function acquireSlotLock(dateStr, slotStr) {
   const client = window.supabaseClient;
   const sessionId = getSessionId();
-  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutes
-
-  if (window.isMockSession || !client) {
-    const db = JSON.parse(localStorage.getItem("rsa_db")) || { booking_locks: [] };
-    if (!db.booking_locks) db.booking_locks = [];
-
-    // Clear expired and session's own locks
-    db.booking_locks = db.booking_locks.filter(l => new Date(l.expires_at) > new Date() && l.session_id !== sessionId);
-
-    // Insert lock
-    db.booking_locks.push({
-      id: `lock-${Date.now()}`,
-      booking_date: dateStr,
-      booking_slot: slotStr,
-      session_id: sessionId,
-      expires_at: expiresAt
-    });
-    localStorage.setItem("rsa_db", JSON.stringify(db));
-    return true;
-  }
-
   try {
-    // Delete any active locks for this session first
-    await client.from("booking_locks").delete().eq("session_id", sessionId);
-
-    const { error } = await client.from("booking_locks").insert([{
-      booking_date: dateStr,
-      booking_slot: slotStr,
-      session_id: sessionId,
-      expires_at: expiresAt
-    }]);
+    const {error}=await client.rpc('hold_trial',{token:sessionId,day:dateStr,slot:slotStr});
     if (error) throw error;
     return true;
   } catch (err) {
@@ -361,57 +339,16 @@ async function releaseSlotLock() {
   const client = window.supabaseClient;
   const sessionId = getSessionId();
 
-  if (window.isMockSession || !client) {
-    const db = JSON.parse(localStorage.getItem("rsa_db"));
-    if (db && db.booking_locks) {
-      db.booking_locks = db.booking_locks.filter(l => l.session_id !== sessionId);
-      localStorage.setItem("rsa_db", JSON.stringify(db));
-    }
-    return;
-  }
-
   try {
-    await client.from("booking_locks").delete().eq("session_id", sessionId);
+    const {error}=await client.rpc('hold_trial',{token:sessionId,day:null,slot:null});
+    if(error) throw error;
   } catch (err) {
     console.error("Error releasing lock in Supabase:", err);
   }
 }
 
-async function writeAuditLog(bookingId, action, actor, details) {
-  const client = window.supabaseClient;
-
-  if (window.isMockSession || !client) {
-    const logEntry = {
-      booking_id: bookingId,
-      action: action,
-      actor: actor,
-      details: details || {},
-      created_at: new Date().toISOString()
-    };
-    const db = JSON.parse(localStorage.getItem("rsa_db")) || { audit_logs: [] };
-    if (!db.audit_logs) db.audit_logs = [];
-    logEntry.id = `audit-${Date.now()}`;
-    db.audit_logs.push(logEntry);
-    localStorage.setItem("rsa_db", JSON.stringify(db));
-    return;
-  }
-
-  try {
-    const dbEntry = {
-      action: action,
-      role: actor === 'user' ? 'player' : (actor === 'admin' ? 'admin' : (actor === 'coach' ? 'coach' : 'anonymous')),
-      new_value: {
-        booking_id: bookingId,
-        ...details
-      }
-    };
-    await client.from("audit_logs").insert([dbEntry]);
-  } catch (err) {
-    console.error("Error writing audit log to Supabase:", err);
-  }
-}
+// Booking history is recorded atomically by the trial_history database trigger.
 
 window.getSessionId = getSessionId;
 window.acquireSlotLock = acquireSlotLock;
 window.releaseSlotLock = releaseSlotLock;
-window.writeAuditLog = writeAuditLog;

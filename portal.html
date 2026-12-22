@@ -9,15 +9,16 @@
   <title>RSA Portal | Renegades Sports Arena</title>
 
   <!-- Style Sheets -->
-  <link rel="stylesheet" href="assets/css/style.css?v=20261219academy2">
-  <link rel="stylesheet" href="assets/css/portal.css?v=20261219academy2">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261222academy2">
+  <link rel="stylesheet" href="assets/css/portal.css?v=20261222academy2">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="assets/images/logo.jpg">
-  <link rel="stylesheet" href="assets/css/editorial.css?v=20261219academy2">
-  <script src="assets/js/theme.js?v=20261219academy2"></script>
-  <script src="assets/js/academy.js?v=20261219academy2"></script>
-  <link rel="stylesheet" href="assets/css/academy.css?v=20261219academy2">
+  <link rel="stylesheet" href="assets/css/editorial.css?v=20261222academy2">
+  <script src="assets/js/theme.js?v=20261222academy2"></script>
+  <script src="assets/js/academy.js?v=20261222academy2"></script>
+  <link rel="stylesheet" href="assets/css/academy.css?v=20261222academy2">
+<link rel="stylesheet" href="assets/css/operations.css">
 </head>
 
 <body class="has-loader">
@@ -83,7 +84,6 @@
         <div class="auth-card glass-card">
           <div class="auth-tabs">
             <button class="auth-tab-btn active" onclick="switchAuthTab('signin')">Sign In</button>
-            <button class="auth-tab-btn" onclick="switchAuthTab('signup')">Sign Up</button>
           </div>
 
           <!-- Sign In Form -->
@@ -107,36 +107,7 @@
 
           </div>
 
-          <!-- Sign Up Form -->
-          <div id="signUpFormContainer" class="auth-form-container">
-            <h2 class="auth-title">Join the Arena</h2>
-            <p class="auth-subtitle">Create a portal account to start tracking performance.</p>
-            <form id="signUpForm">
-              <div class="form-group">
-                <label for="registerName" class="form-label">Full Name *</label>
-                <input type="text" id="registerName" class="form-control" required placeholder="Virat Kohli">
-              </div>
-              <div class="form-group">
-                <label for="registerEmail" class="form-label">Email Address *</label>
-                <input type="email" id="registerEmail" class="form-control" required placeholder="name@domain.com">
-              </div>
-              <div class="form-group">
-                <label for="registerPassword" class="form-label">Password *</label>
-                <input type="password" id="registerPassword" class="form-control" required
-                  placeholder="Min 6 characters">
-              </div>
-              <div class="form-group">
-                <label for="registerRole" class="form-label">Choose Role *</label>
-                <select id="registerRole" class="form-control" required>
-                  <option value="player">Player</option>
-                  <option value="parent">Parent</option>
-
-                </select>
-              </div>
-              <button type="submit" class="btn btn-primary w-100">Create Account</button>
-            </form>
-          </div>
-
+          <p>Ask the Head Coach for an academy account.</p>
           <!-- Forgot Password Form -->
           <div id="forgotFormContainer" class="auth-form-container">
             <h2 class="auth-title">Reset Password</h2>
@@ -366,8 +337,8 @@
                       <label for="compareTargetSelector" class="form-label" style="font-size:0.75rem;">Compare
                         Against:</label>
                       <select id="compareTargetSelector" class="form-control" onchange="updatePlayerComparison()">
-                        <option value="elite">Elite Academy Standard (9.0 Index)</option>
-                        <option value="average">Academy Average Standard (6.5 Index)</option>
+                        <option value="elite">Advanced goal (9.0 Index)</option>
+                        <option value="average">Training goal (6.5 Index)</option>
                       </select>
                     </div>
                     <div class="comparison-results mt-3" id="playerComparisonResults">
@@ -699,8 +670,8 @@
                     <label for="parentCompareTargetSelector" class="form-label" style="font-size:0.75rem;">Compare
                       Against:</label>
                     <select id="parentCompareTargetSelector" class="form-control" onchange="updateParentComparison()">
-                      <option value="elite">Elite Academy Standard (9.0 Index)</option>
-                      <option value="average">Academy Average Standard (6.5 Index)</option>
+                      <option value="elite">Advanced goal (9.0 Index)</option>
+                      <option value="average">Training goal (6.5 Index)</option>
                     </select>
                   </div>
                   <div class="comparison-results mt-3" id="parentComparisonResults">
@@ -831,7 +802,6 @@
             <nav class="portal-menu">
               <button class="portal-menu-item active" onclick="switchTab('coach', 'students')">👥 Student
                 Roster</button>
-              <button class="portal-menu-item" onclick="switchTab('coach', 'fees')">Fees &amp; payments</button>
               <button class="portal-menu-item" onclick="switchTab('coach', 'attendance')">📅 Mark Attendance</button>
               <button class="portal-menu-item" onclick="switchTab('coach', 'evaluator')">📊 Skill Evaluator</button>
               <button class="portal-menu-item" onclick="switchTab('coach', 'session-planning')">📝 Session
@@ -848,12 +818,6 @@
           <!-- Main View Area -->
           <div class="portal-content">
 
-            <div id="coach-tab-fees" class="tab-pane">
-              <h2 class="tab-title">Player fees</h2>
-              <label for="feePlayer">Assigned player</label>
-              <select id="feePlayer" class="form-control" onchange="showCoachFees()"></select>
-              <div id="coachInvoices" aria-live="polite"></div>
-            </div>
             <div id="coach-tab-students" class="tab-pane active">
               <h2 class="tab-title">Student Roster Directory</h2>
               <p id="coachRosterNote" class="tab-desc">Review players assigned to you.</p>
@@ -942,19 +906,19 @@
                     <div class="form-grid-2">
                       <div class="form-group">
                         <label class="form-label">Batting / Hitting Rating (0 - 10)</label>
-                        <input type="number" id="evalBatting" class="form-control" min="0" max="10" value="5" required>
+                        <input type="number" id="evalBatting" class="form-control" min="0" max="10" required>
                       </div>
                       <div class="form-group">
                         <label class="form-label">Bowling / Pitching Rating (0 - 10)</label>
-                        <input type="number" id="evalBowling" class="form-control" min="0" max="10" value="5" required>
+                        <input type="number" id="evalBowling" class="form-control" min="0" max="10" required>
                       </div>
                       <div class="form-group">
                         <label class="form-label">Fielding Rating (0 - 10)</label>
-                        <input type="number" id="evalFielding" class="form-control" min="0" max="10" value="5" required>
+                        <input type="number" id="evalFielding" class="form-control" min="0" max="10" required>
                       </div>
                       <div class="form-group">
                         <label class="form-label">Physical Fitness Rating (0 - 10)</label>
-                        <input type="number" id="evalFitness" class="form-control" min="0" max="10" value="5" required>
+                        <input type="number" id="evalFitness" class="form-control" min="0" max="10" required>
                       </div>
                     </div>
 
@@ -1286,14 +1250,15 @@
   </div>
 
   <!-- Scripts -->
-  <script src="assets/js/env.js?v=20261219academy2"></script>
+  <script src="assets/js/env.js?v=20261222academy2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/supabase.js?v=20261219academy2"></script>
-  <script src="assets/js/email.js?v=20261219academy2"></script>
-  <script src="assets/js/notifications_services.js?v=20261219academy2"></script>
-  <script src="assets/js/config.js?v=20261219academy2"></script>
-  <script src="assets/js/audio_manager.js?v=20261219academy2"></script>
-  <script src="assets/js/portal.js?v=20261219academy2"></script>
+  <script src="assets/js/supabase.js?v=20261222academy2"></script>
+  <script src="assets/js/email.js?v=20261222academy2"></script>
+  <script src="assets/js/notifications_services.js?v=20261222academy2"></script>
+  <script src="assets/js/config.js?v=20261222academy2"></script>
+  <script src="assets/js/audio_manager.js?v=20261222academy2"></script>
+  <script src="assets/js/portal.js?v=20261222academy2"></script>
+<script src="assets/js/operations.js"></script>
 </body>
 
 </html>

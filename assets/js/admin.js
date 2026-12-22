@@ -1532,11 +1532,11 @@ function renderBookingsTable() {
     const tr = document.createElement("tr");
 
     // Parent rendering
-    const parentStr = b.parent_name ? `<span style="font-size:0.75rem; color:var(--text-grey); display:block;">Parent: ${b.parent_name}</span>` : "";
+    const parentStr = b.parent_name ? `<span style="font-size:0.75rem; color:var(--text-grey); display:block;">Parent: ${portalText(b.parent_name)}</span>` : "";
     const ageParent = `<strong>${b.age} yrs</strong>${parentStr}`;
 
     // Contact details
-    const contact = `<a href="tel:${b.phone}" style="color:var(--accent);">${b.phone}</a><span style="font-size:0.75rem; color:var(--text-grey); display:block;">${b.email}</span>`;
+    const contact = `<a href="tel:${portalText(b.phone)}" style="color:var(--accent);">${portalText(b.phone)}</a><span style="font-size:0.75rem; color:var(--text-grey); display:block;">${portalText(b.email)}</span>`;
 
     // Actions block based on status
     let actionButtons = "";
@@ -1559,10 +1559,10 @@ function renderBookingsTable() {
     }
 
     tr.innerHTML = `
-      <td><strong>${b.name}</strong><span style="display:block; font-size:0.75rem; color:var(--text-grey); font-style:italic;">Msg: ${b.message || 'None'}</span></td>
+      <td><strong>${portalText(b.name)}</strong><span style="display:block; font-size:0.75rem; color:var(--text-grey); font-style:italic;">Msg: ${portalText(b.message || 'None')}</span></td>
       <td>${ageParent}</td>
       <td>${contact}</td>
-      <td>${b.skill_level}</td>
+      <td>${portalText(b.skill_level)}</td>
       <td><strong>${b.booking_date}</strong><span style="display:block; font-size:0.75rem; color:var(--accent);">${b.booking_slot}</span></td>
       <td><span class="badge-status ${b.status}">${b.status}</span></td>
       <td style="white-space:nowrap;">${actionButtons}</td>
@@ -1658,9 +1658,9 @@ function showCalendarDayDetails(dateStr, dayBookings) {
 
     item.innerHTML = `
       <div>
-        <strong style="color:var(--text-white); font-size:0.95rem;">${b.name}</strong> (${b.age} yrs)
+        <strong style="color:var(--text-white); font-size:0.95rem;">${portalText(b.name)}</strong> (${b.age} yrs)
         <span style="display:block; font-size:0.75rem; color:var(--text-grey);">Slot: <strong>${b.booking_slot}</strong> | Status: <span class="badge-status ${b.status}" style="padding:0.1rem 0.4rem; font-size:0.55rem;">${b.status}</span></span>
-        <span style="display:block; font-size:0.75rem; color:var(--text-grey);">Phone: ${b.phone} | Email: ${b.email}</span>
+        <span style="display:block; font-size:0.75rem; color:var(--text-grey);">Phone: ${portalText(b.phone)} | Email: ${portalText(b.email)}</span>
       </div>
       <div>
         ${actionButtons}
@@ -1854,12 +1854,7 @@ async function fetchSlotOccupancyAdmin(dateStr) {
       });
     }
 
-    const { data: locks, error: lErr } = await client
-      .from("booking_locks")
-      .select("booking_slot")
-      .eq("booking_date", dateStr)
-      .gt("expires_at", new Date().toISOString())
-      .neq("session_id", sessionId);
+    const { data: locks, error: lErr } = await client.rpc('trial_holds',{day:dateStr,token:sessionId});
 
     if (lErr) throw lErr;
     if (locks) {
@@ -2126,7 +2121,7 @@ async function syncAdminNotificationHistory() {
         let recipientStr = "Broadcast";
         if (n.user_id) {
           const userProf = allProfilesCached.find(p => p.id === n.user_id);
-          recipientStr = userProf ? `${userProf.name} (${userProf.role.toUpperCase()})` : `User ID: ${n.user_id.substring(0, 8)}...`;
+          recipientStr = userProf ? `${userProf.name} (${String(userProf.role||'member').toUpperCase()})` : `User ID: ${n.user_id.substring(0, 8)}...`;
         } else if (n.metadata && n.metadata.target_role) {
           recipientStr = `Role: ${n.metadata.target_role.toUpperCase()}s`;
         }
@@ -2134,11 +2129,11 @@ async function syncAdminNotificationHistory() {
         historyLog.innerHTML += `
           <tr>
             <td>
-              <strong>${n.title}</strong>
-              <div style="font-size:0.75rem; color:var(--text-grey); margin-top:2px;">${n.message}</div>
+              <strong>${portalText(n.title)}</strong>
+              <div style="font-size:0.75rem; color:var(--text-grey); margin-top:2px;">${portalText(n.message)}</div>
             </td>
-            <td><span class="badge-status pending" style="background:rgba(255,193,7,0.15); color:#ffc107; border:1px solid rgba(255,193,7,0.3); padding:0.1rem 0.4rem; font-size:0.6rem;">${n.type.toUpperCase().replace('_', ' ')}</span></td>
-            <td>${recipientStr}</td>
+            <td><span class="badge-status pending" style="background:rgba(255,193,7,0.15); color:#ffc107; border:1px solid rgba(255,193,7,0.3); padding:0.1rem 0.4rem; font-size:0.6rem;">${portalText(String(n.type||'notice').toUpperCase().replaceAll('_',' '))}</span></td>
+            <td>${portalText(recipientStr)}</td>
             <td>${new Date(n.created_at).toLocaleString()}</td>
             <td>
               <button class="btn-sm btn-cancel" style="padding:0.2rem 0.5rem; font-size:0.7rem;" onclick="deleteAdminNotification('${n.id}')">Delete</button>
@@ -2217,7 +2212,7 @@ async function handleAdminSendNotification(e) {
     const { error } = await client.from("notifications").insert(insertRows);
     if (error) throw error;
 
-    showSuccessNotification("Notification dispatched successfully!");
+    showSuccessNotification("Notification saved to the inbox.");
 
     // Reset Form
     e.target.reset();

@@ -21,17 +21,19 @@ async function invoiceList(student) {
     const history = events.filter(e=>e.invoice===row.id);
     const recorded = history.reduce((sum,e)=>sum+Math.round(Number(e.amount)*100),0);
     const amount = Math.round(Number(row.amount)*100);
-    const paid = row.status==='paid' ? amount : recorded;
+    const review=row.opening_paid==null && row.status!=='paid';
+    const paid = row.status==='paid' ? amount : Math.round(Number(row.opening_paid||0)*100)+recorded;
     const balance = (amount-paid)/100;
     const late = balance>0 && row.due_date<academyDate();
     const label = row.status==='paid' ? 'Paid' : late ? 'Overdue' : paid ? 'Partially Paid' : 'Due';
-    return {...row,history,balance,label,paid:paid/100,late};
+    return {...row,review,history,balance,label,paid:paid/100,late};
   });
 }
 function feeDetails(row) {
+  if(row.review) return '<strong>Historical balance under review</strong> &middot; Due '+portalText(row.due_date);
   const lines = row.history.map(e=>{
     if(e.kind==='deadline') return 'Due date changed from '+e.previous_due+' to '+e.event_date;
-    return e.event_date+' · Coach recorded '+rupees(e.amount);
+    return e.event_date+' · '+(e.method||'Recorded')+' '+rupees(e.amount)+' '+(e.reference||'');
   });
   if(document.getElementById('feeAudit')) row.history.forEach((event,i)=>{
     lines[i]+=' | '+event.actor+' | '+new Date(event.recorded_at).toLocaleString();
@@ -61,44 +63,6 @@ async function submitFee(row,action,values) {
     invoice_id:row.id,request_id:crypto.randomUUID(),revision:row.fee_revision,action,...values
   }));
 }
-async function showCoachFees() {
-  const select=document.getElementById('feePlayer');
-  const student=select.value;
-  const box=document.getElementById('coachInvoices');
-  box.textContent=student?'Loading invoices…':'No assigned players';
-  if(!student) return;
-  try {
-    const rows=await invoiceList(student);
-    if(select.value!==student) return;
-    box.textContent=rows.length?'':'No invoices available for this player.';
-    for(const row of rows){
-      const article=document.createElement('article');
-      article.className='fee-entry';
-      article.innerHTML=`<h3>${portalText(row.invoice_number)} · ${rupees(row.amount)}</h3>${feeDetails(row)}`;
-      box.append(article);
-      if(row.balance<=0 || row.fee_revision==null) continue;
-      for(const action of ['payment','deadline']){
-        const form=document.createElement('form');
-        const payment=action==='payment';
-        form.innerHTML=`${payment?'<label>Amount (INR)<input name="amount" required type="number" step="0.01" min="0.01" max="'+row.balance+'"></label>':''}
-          <label>${payment?'Payment date':'Due date'}<input type="date" name="day" required min="${row.billing_date}" value="${payment?academyDate():row.due_date}" ${payment?'max="'+academyDate()+'"':''}></label>
-          <button class="btn btn-primary">${payment?'Record payment':'Set due date'}</button>`;
-        form.onsubmit=async event=>{
-          event.preventDefault();
-          if(select.value!==student) return;
-          const button=form.querySelector('button');
-          button.disabled=true;
-          try {
-            await submitFee(row,action,{day:form.elements.day.value,value:form.elements.amount?.value||null});
-            showToast(payment?'Payment recorded':'Due date saved','success');
-            await showCoachFees();
-          } catch(error){showToast(error.message,'error'); button.disabled=false;}
-        };
-        article.append(form);
-      }
-    }
-  } catch(error){if(select.value===student) box.textContent='Unable to load fees. '+error.message;}
-}
 async function displayCoaches(role,id) {
   const output=document.getElementById(role+'AssignedCoach');
   output.textContent='Loading coach details…';
@@ -113,7 +77,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const note=form.querySelector('output');
   const showLinks=async()=>{
     if(!member.value) return;
-    const kind=member.selectedOptions[0].dataset.role;
+    const kind=member.selectedOptions[0].dataset.role==='parent'?'parent':'coach';
     const key=member.value;
     const links=await resultOf(window.supabaseClient.from(kind+'_student_relations').select('*').eq(kind+'_id',key));
     if(member.value!==key) return;
@@ -124,10 +88,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     note.textContent='Loading accounts…';
     member.replaceChildren();student.replaceChildren();
     try{
-      const [sample]=await resultOf(window.supabaseClient.from('profiles').select('*').limit(1));
-      if(sample?.portal_revision!==1){note.textContent='Assignment management is awaiting academy setup.';return;}
       const people=await resultOf(window.supabaseClient.from('profiles').select('id,name,email,role').order('name'));
-      for(const p of people.filter(p=>['parent','coach','player'].includes(p.role))){
+      for(const p of people.filter(p=>['parent','coach','admin','player'].includes(p.role))){
         const opt=new Option(p.name+' · '+p.role+' · '+p.email,p.id);
         opt.dataset.role=p.role;
         (p.role==='player'?student:member).add(opt);
@@ -156,7 +118,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 document.addEventListener('academy-admin-ready',()=>{
   const nav=document.getElementById('sidebarMenu');
   const groups={
-    'Operations':['bookings','audit','relationships','notifications'],
+    'Operations':['bookings','training','offers','audit','relationships','notifications'],
     'Programmes and events':['programs','mlb-programs','tournament-cms','fixtures-scoring','registrations-cms','queens-cms'],
     'Shop':['shop','coupons'],
     'Website':['general','hero','why','future-arena','clubs','coaches','facilities','gallery','reviews','hall-of-fame'],
@@ -180,12 +142,13 @@ document.addEventListener('academy-admin-ready',()=>{
     try{
       const rows=await invoiceList(select.value);
       if(request!==current) return;
-      audit.textContent=rows.length?'Recorded payments for this player: '+rupees(rows.reduce((n,r)=>n+r.paid,0)):'No invoices issued.';
+      audit.textContent=rows.some(r=>r.review)?'Historical balances require reconciliation.':rows.length?'Recorded payments for this player: '+rupees(rows.reduce((n,r)=>n+r.paid,0)):'No invoices issued.';
       for(const row of rows){
         const entry=document.createElement('article');
         entry.className='fee-entry';
         entry.innerHTML='<h3>'+portalText(row.invoice_number)+' / '+rupees(row.amount)+'</h3>'+feeDetails(row);
         audit.append(entry);
+        feeControls(entry,row,select,select.value,load);
       }
     }catch(error){if(current===request) audit.textContent=error.message;}
   }
@@ -202,3 +165,26 @@ document.addEventListener('academy-admin-ready',()=>{
     }catch(error){audit.textContent=error.message;}
   });
 });
+
+function feeControls(article,row,select,student,refresh){
+      if(row.review || row.balance<=0 || row.fee_revision==null) return;
+      for(const action of ['payment','deadline']){
+        const form=document.createElement('form');
+        const payment=action==='payment';
+        form.innerHTML=`${payment?'<label>Amount (INR)<input name="amount" required type="number" step="0.01" min="0.01" max="'+row.balance+'"></label><label>Method<select name="method"><option>Cash</option><option>Bank</option><option>UPI</option></select></label><label>Reference or notes<input name="reference" maxlength="250"></label>':''}
+          <label>${payment?'Payment date':'Due date'}<input type="date" name="day" required min="${row.billing_date}" value="${payment?academyDate():row.due_date}" ${payment?'max="'+academyDate()+'"':''}></label>
+          <button class="btn btn-primary">${payment?'Record payment':'Set due date'}</button>`;
+        form.onsubmit=async event=>{
+          event.preventDefault();
+          if(select.value!==student) return;
+          const button=form.querySelector('button');
+          button.disabled=true;
+          try {
+            await submitFee(row,action,{day:form.elements.day.value,value:form.elements.amount?.value||null,method:form.elements.method?.value||null,reference:form.elements.reference?.value||null});
+
+            await refresh();
+          } catch(error){alert(error.message); button.disabled=false;}
+        };
+        article.append(form);
+      }
+}
