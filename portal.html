@@ -15,10 +15,11 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="assets/images/logo.jpg">
   <link rel="stylesheet" href="assets/css/editorial.css?v=20261222academy2">
-  <script src="assets/js/theme.js?v=20261222academy2"></script>
-  <script src="assets/js/academy.js?v=20261222academy2"></script>
+  <script src="assets/js/theme.js?v=20261223v2"></script>
+  <script src="assets/js/academy.js?v=20261223v2"></script>
   <link rel="stylesheet" href="assets/css/academy.css?v=20261222academy2">
 <link rel="stylesheet" href="assets/css/operations.css">
+<link rel="stylesheet" href="assets/css/aurora.css?v=2">
 </head>
 
 <body class="has-loader">
@@ -84,6 +85,7 @@
         <div class="auth-card glass-card">
           <div class="auth-tabs">
             <button class="auth-tab-btn active" onclick="switchAuthTab('signin')">Sign In</button>
+            <button type="button" class="auth-tab-btn" onclick="switchAuthTab('signup')">Sign up</button>
           </div>
 
           <!-- Sign In Form -->
@@ -107,7 +109,24 @@
 
           </div>
 
-          <p>Ask the Head Coach for an academy account.</p>
+          <div id="signupFormContainer" class="auth-form-container">
+            <h2 class="auth-title">Join the academy</h2>
+            <form id="signupForm">
+              <label class="form-group">Full name<input class="form-control" name="fullName" maxlength="100" autocomplete="name" required></label>
+              <label class="form-group">I am a<select class="form-control" name="role"><option value="player">Student</option><option value="parent">Parent</option><option value="coach">Coach</option></select></label>
+              <label class="form-group">Email<input class="form-control" name="email" type="email" autocomplete="email" required></label>
+              <label class="form-group">Password<input class="form-control" name="password" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="new-password" required></label>
+              <button class="btn btn-primary w-100" type="submit">Create account</button>
+            </form>
+          </div>
+          <p role="status" id="authNote"></p>
+          <details class="resend-panel">
+            <summary>Resend verification email</summary>
+            <form id="resendForm">
+              <label class="form-group">Account email<input type="email" name="email" class="form-control" autocomplete="email" required></label>
+              <button type="submit" class="btn btn-secondary w-100">Send verification link</button>
+            </form>
+          </details>
           <!-- Forgot Password Form -->
           <div id="forgotFormContainer" class="auth-form-container">
             <h2 class="auth-title">Reset Password</h2>
@@ -162,12 +181,12 @@
           <div class="portal-content">
             <!-- Player Overview Tab -->
             <div id="player-tab-overview" class="tab-pane active">
-              <p id="playerAssignedCoach" class="coach-note"></p>
               <div class="dashboard-banner">
                 <h2>Welcome Back, <span class="player-name-placeholder">Renegade</span>!</h2>
-                <p>Keep training hard. Indian baseball and cricket stars are built here.</p>
+                <p>Your training, progress and fees at a glance.</p>
               </div>
 
+              <p id="playerAssignedCoach" class="coach-note"></p>
               <!-- Stats Cards -->
               <div class="stats-grid">
                 <div class="stat-card glass-card">
@@ -531,12 +550,12 @@
           <div class="portal-content">
             <!-- Parent Dashboard Tab -->
             <div id="parent-tab-dashboard" class="tab-pane active">
-              <p id="parentAssignedCoach" class="coach-note"></p>
               <div class="dashboard-banner">
-                <h2>Welcome, <span id="parent-name-title">Parent</span>!</h2>
-                <p>Track your child's schedule, performance indices, and payments details below.</p>
+                <h2><span id="parent-name-title">Child overview</span></h2>
+                <p>Training, assessments and fee history for the selected child.</p>
               </div>
 
+              <p id="parentAssignedCoach" class="coach-note"></p>
               <!-- Stats Cards -->
               <div class="stats-grid">
                 <div class="stat-card glass-card">
@@ -819,12 +838,12 @@
           <div class="portal-content">
 
             <div id="coach-tab-students" class="tab-pane active">
-              <h2 class="tab-title">Student Roster Directory</h2>
+              <h2 class="tab-title">Assigned students</h2>
               <p id="coachRosterNote" class="tab-desc">Review players assigned to you.</p>
               <div class="roster-container mt-4">
                 <div class="roster-search-bar mb-3">
                   <input type="text" id="rosterSearchInput" class="form-control"
-                    placeholder="Search students by name..." onkeyup="filterRoster()">
+                    placeholder="Search students or batches..." onkeyup="filterRoster()">
                 </div>
                 <div class="glass-card table-responsive">
                   <table class="portal-table">
@@ -1257,8 +1276,8 @@
   <script src="assets/js/notifications_services.js?v=20261222academy2"></script>
   <script src="assets/js/config.js?v=20261222academy2"></script>
   <script src="assets/js/audio_manager.js?v=20261222academy2"></script>
-  <script src="assets/js/portal.js?v=20261222academy2"></script>
-<script src="assets/js/operations.js"></script>
+  <script src="assets/js/portal.js?v=20261223v2"></script>
+<script src="assets/js/operations.js?v=20261223v2"></script>
 </body>
 
 </html>

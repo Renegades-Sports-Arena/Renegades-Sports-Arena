@@ -1,0 +1,63 @@
+/* Shared sky, with a single composited layer and no per-frame script. */
+#academySky{display:none}
+html[data-theme=dark]{
+  color-scheme:dark;--bg-primary:#061224;--bg-secondary:#10233d;--bg-tertiary:#18344e;
+  --accent-primary:#8de8ee;--accent-secondary:#affff3;--on-accent:#062231;--glass-border:#34536b;
+  --text-primary:#eff8ff;--text-secondary:#c4d8ea;--text-muted:#a6bed5;
+  --sky-panel:linear-gradient(125deg,#102843ed,#0b1931ee);background:#050e20
+}
+html[data-theme=dark] body{
+  isolation:isolate;min-height:100vh;color:var(--text-primary)!important;
+  background:radial-gradient(ellipse at 86% 15%,#44368166,transparent 56%),radial-gradient(ellipse at 0 52%,#09446380,transparent 60%),#050f22!important;
+  background-attachment:fixed!important
+}
+html[data-theme=dark] #academySky{display:block;position:fixed;inset:-5vh auto auto -6vw;width:112vw;height:110vh;z-index:-1;pointer-events:none;animation:sky-tide 32s ease-in-out infinite alternate}
+@keyframes sky-tide{from{transform:translate3d(-2%,0,0) scale(1.02)}to{transform:translate3d(2%,2%,0) scale(1.07)}}
+html[data-theme=dark] body :is(.portal-main,.section,.section-alt,.dashboard-panel,.main-content,.admin-main,.tab-panel,.queens-section,#dashboardPanel,#loginOverlay){background:transparent!important}
+html[data-theme=dark] body :is(.glass-card,.portal-sidebar,.auth-card,.login-card,.dashboard-card,.stat-card,.card,.cms-card,.form-card,.rsa-story,.fee-entry,.shop-card,.program-card,.notification-card,.admin-sidebar){
+  background:var(--sky-panel)!important;border:1px solid #88dbf542!important;color:var(--text-primary)!important;
+  box-shadow:inset 0 1px #bcfaff12,0 14px 40px #02091d27!important
+}
+html[data-theme=dark] :is(.header,.portal-header,.top-bar,.sidebar,.admin-header){background:#06152bea!important;backdrop-filter:blur(14px);border-color:#72deff40!important}
+html[data-theme=dark] :is(.auth-card,.login-card,.portal-sidebar){backdrop-filter:blur(14px)}
+html[data-theme=dark] :is(.portal-main,.rsa-directory,.tab-panel,.rsa-tools) :is(input,textarea,select){color:#e9f6ff!important;background:#07182e!important;border-color:#416177!important}
+html[data-theme=dark] :is(.tab-panel,.portal-content,.rsa-directory,.section) :is(h1,h2,h3,.tab-desc,.section-subtitle){color:#f3faff;text-shadow:0 2px 10px #031023}
+html[data-theme=dark] .rsa-story{padding:clamp(16px,3vw,32px);border-radius:14px;margin-block:1rem}
+html[data-theme=dark] .portal-menu-item.active{background:#5be0e51a!important;color:#a3f6fa!important;box-shadow:inset 3px 0 #69dddf}
+html[data-theme=dark] .portal-main .stat-value{color:#a7f4f0!important}
+.portal-main .stat-value{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.portal-main .portal-layout{gap:clamp(14px,2.6vw,36px);align-items:start}
+.portal-main .portal-content{min-width:0}
+.portal-main .glass-card,.portal-main .portal-sidebar{border-radius:16px}
+.portal-main .tab-title{font-weight:650;letter-spacing:-.025em}
+.portal-main .auth-card{max-width:470px;margin:auto}
+.portal-main .auth-card label.form-group,.resend-panel form{display:grid;gap:.55rem;margin:1rem 0}
+.portal-main .auth-card .auth-tab-btn{padding:.85rem;min-height:44px}
+#authNote:not(:empty){margin:1rem 0;padding:.9rem;background:var(--bg-tertiary);border-radius:8px}
+.resend-panel{margin-top:1.15rem;font-size:.94rem}
+.portal-main :is(#playerScheduleList,#parentScheduleList){margin-block:1rem;padding:1rem;background:var(--bg-secondary);border-radius:10px}
+.portal-main #parentStudentSelector{width:100%;font-weight:600;border-color:var(--accent-primary)!important}
+.rsa-tools select,.rsa-tools section{min-width:0;max-width:100%}
+.rsa-directory .theme-toggle{position:fixed;right:16px;bottom:16px;border-radius:50%;width:44px;height:44px;border:1px solid #708795;background:var(--bg-secondary,#fff);color:inherit}
+:focus-visible{outline:2px solid var(--accent-primary,#08618e);outline-offset:3px}
+@media(max-width:760px){
+ .portal-main .portal-menu{display:flex;overflow-x:auto;gap:.4rem;scroll-snap-type:x proximity;padding-block:.4rem}
+ .portal-main .portal-menu-item{flex:none;scroll-snap-align:start;padding-inline:.85rem}
+ .portal-main .portal-sidebar{max-width:100%;overflow:hidden}
+ .portal-main .stats-grid{gap:.85rem}
+ .portal-main .stat-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1rem}
+}
+@media(prefers-reduced-motion:reduce){html[data-theme=dark] #academySky{animation:none}html{scroll-behavior:auto!important}}
+
+#dashboardPanel[inert]{visibility:hidden}
+html[data-theme=dark] body:has(#loginOverlay) .main-content{background:transparent!important}
+html[data-theme=dark] #dashboardPanel .tab-panel{background:linear-gradient(135deg,#0a1c32e8,#101b32ee)!important;border:1px solid #a3dfff38;border-radius:16px;padding:clamp(.85rem,2vw,2rem)}
+html[data-theme=dark] .portal-content .tab-pane>.tab-desc{color:#d7eaf7}
+html[data-theme=dark] .portal-main :is(.auth-title,.tab-title,.stat-value){color:#f2fbff}
+
+#stickySocialBar{bottom:calc(144px + env(safe-area-inset-bottom))}
+@media(max-height:530px),(max-width:1080px){#stickySocialBar{display:none}}
+.portal-main .dashboard-banner{border:0;background:transparent;padding:0;margin-bottom:1rem}
+.portal-main .dashboard-banner h2{font-size:clamp(1.45rem,3vw,2rem);line-height:1.22}
+.portal-main .coach-note{padding:.55rem .9rem;margin:.5rem 0}
+.portal-main .stat-card .stat-value{font-size:clamp(1.28rem,2.2vw,1.85rem)}

@@ -26,10 +26,10 @@ async function test(){
    body:JSON.stringify({name:'Member',email:'test@example.invalid',role})}))).status
  assert.equal(await call('parent'),403)
  admin=true
- for(const role of ['admin','coach','super_admin'])assert.equal(await call(role),400)
+ for(const role of ['admin','super_admin'])assert.equal(await call(role),400)
  assert.equal(created,0)
- for(profile of ['player','parent'])assert.equal(await call(profile),201)
- assert.equal(created,2)
+ for(profile of ['player','parent','coach'])assert.equal(await call(profile),201)
+ assert.equal(created,3)
  console.log('Account role checks and profile verification passed with mocked Auth')
 }
 test().catch(e=>{console.error(e.message);process.exitCode=1})

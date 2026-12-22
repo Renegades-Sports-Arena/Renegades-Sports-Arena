@@ -88,7 +88,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     note.textContent='Loading accounts…';
     member.replaceChildren();student.replaceChildren();
     try{
-      const people=await resultOf(window.supabaseClient.from('profiles').select('id,name,email,role').order('name'));
+      const people=await resultOf(window.supabaseClient.from('profiles').select('id,name,email,role').not('user_id','is',null).order('name'));
       for(const p of people.filter(p=>['parent','coach','admin','player'].includes(p.role))){
         const opt=new Option(p.name+' · '+p.role+' · '+p.email,p.id);
         opt.dataset.role=p.role;

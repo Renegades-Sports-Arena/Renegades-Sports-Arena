@@ -27,6 +27,7 @@ var liveCache = {
 document.addEventListener("DOMContentLoaded", () => {
 
   initAuthListener();
+  initRegistration();
   hideLoader();
 
 
@@ -106,7 +107,43 @@ function showToast(message, type = "info") {
 }
 
 // --- AUTH UI CONTROLS ---
+function initRegistration() {
+  const note=document.getElementById('authNote');
+  const signup=document.getElementById('signupForm');
+  const resend=document.getElementById('resendForm');
+  for(const form of [signup,resend]) form.onsubmit=async event=>{
+    event.preventDefault();
+    const button=form.querySelector('button');
+    if(button.disabled) return;
+    const email=form.elements.email.value.trim();
+    const options={emailRedirectTo:new URL('portal.html',location.href).href};
+    button.disabled=true;
+    note.textContent='Please wait...';
+    try {
+      const auth=window.supabaseClient.auth;
+      let response;
+      if(form===signup){
+        const name=form.elements.fullName.value.trim();
+        const role=form.elements.role.value;
+        if(!name || !['player','parent','coach'].includes(role)) throw Error('Check your name and role.');
+        response=await auth.signUp({email,password:form.elements.password.value,
+          options:{...options,data:{name,academy_signup_role:role}}});
+      }else response=await auth.resend({type:'signup',email,options});
+      if(response.error) throw response.error;
+      if(response.data?.session) return location.reload();
+      form.reset();
+      switchAuthTab('signin');
+      document.getElementById('loginEmail').value=email;
+      resend.elements.email.value=email;
+      note.textContent='Check your inbox and spam folder for a verification link. If already verified, sign in.';
+    }catch(e){note.textContent=e.message;}
+    finally{button.disabled=false;}
+  };
+}
+
 function switchAuthTab(tab) {
+  document.getElementById('signupFormContainer').classList.toggle('active',tab==='signup');
+  document.getElementById('authNote').textContent='';
   // Hide all form panels
   document.getElementById("signInFormContainer").classList.remove("active");
   document.getElementById("forgotFormContainer").classList.remove("active");
@@ -117,6 +154,8 @@ function switchAuthTab(tab) {
   if (tab === "signin") {
     document.getElementById("signInFormContainer").classList.add("active");
     tabBtns[0].classList.add("active");
+  } else if(tab==='signup'){
+    tabBtns[1].classList.add('active');
   } else if (tab === "forgot") {
     document.getElementById("forgotFormContainer").classList.add("active");
   }
@@ -255,7 +294,10 @@ async function initAuthListener() {
     if(error) throw error;
     if(session?.user && !currentUser) {
       const profile=await resultOf(client.from('profiles').select('*').eq('user_id',session.user.id).maybeSingle());
-      if(!profile) return showToast('No linked academy profile. Contact the academy.', 'error');
+      if(!profile) {
+        document.getElementById('authNote').textContent='No active academy profile. Contact the Head Coach to restore access.';
+        return;
+      }
       if(profile.role==='admin') return location.replace('admin.html');
       if(['player','parent','coach'].includes(profile.role)) {
         currentUser=profile;
@@ -458,7 +500,7 @@ async function syncPlayerDashboardData(playerId) {
   // Attendance Calculations
   const presentCount = playerAttendance.filter(a => a.status === "Present").length;
   const presenceRate = playerAttendance.length > 0 ? Math.round((presentCount / playerAttendance.length) * 100) : 0;
-  document.getElementById("playerAttendanceRate").textContent = `${presenceRate}%`;
+  document.getElementById("playerAttendanceRate").textContent = playerAttendance.length ? `${presenceRate}%` : "No sessions";
 
   // Skill assessments calculations
   let skillAverage = "Not assessed";
@@ -1053,12 +1095,13 @@ async function parentSelectStudent() {
   const db = liveCache;
   const child = db.profiles.find(p => p.id === studentId);
   if (!child) return;
+  document.getElementById('parent-name-title').textContent=child.name;
 
   // 1. Child presence calculation
   const attendance = db.attendance.filter(a => a.player_id === studentId);
   const presentCount = attendance.filter(a => a.status === "Present").length;
   const presenceRate = attendance.length > 0 ? Math.round((presentCount / attendance.length) * 100) : 0;
-  document.getElementById("parentAttendanceRate").textContent = `${presenceRate}%`;
+  document.getElementById("parentAttendanceRate").textContent = attendance.length ? `${presenceRate}%` : "No sessions";
 
   // 2. Child evaluation skill rating average
   const performance = db.performance_reports.find(p => p.player_id === studentId);
@@ -1224,6 +1267,10 @@ async function syncCoachDashboardData() {
       note.textContent='Loading assigned players...';
       const links=await resultOf(client.from('coach_student_relations').select('*').eq('coach_id',currentUser.id));
       const ids=links.filter(l=>l.active!==false).map(l=>l.player_id);
+      for(const selector of ['#coachSessionForm button[type=submit]','#coachAnnouncementForm button[type=submit]']){
+        const button=document.querySelector(selector);
+        if(button) button.disabled=!ids.length;
+      }
       note.textContent=ids.length?'Review players assigned to you.':'No assignments yet. Contact an administrator.';
       const roster=(table,key='player_id')=>ids.length ? client.from(table).select('*').in(key,ids).throwOnError() : {data:[]};
       const [
@@ -1258,7 +1305,7 @@ async function syncCoachDashboardData() {
     players.forEach(p => {
       rosterTable.innerHTML += `
         <tr>
-          <td><strong>${portalText(p.name)}</strong></td>
+          <td><strong>${portalText(p.name)}</strong><br>${portalText(p.batch_name||"")}</td>
           <td>${portalText(p.email)}</td>
           <td>${p.age || "N/A"}</td>
           <td>${portalText(p.phone || "N/A")}</td>
@@ -1342,7 +1389,7 @@ async function loadAttendanceRosterList() {
     attendanceMarkerList.innerHTML += `
       <tr>
         <td>${idx + 1}</td>
-        <td><strong>${portalText(p.name)}</strong></td>
+        <td><strong>${portalText(p.name)}</strong><br>${portalText(p.batch_name||"")}</td>
         <td>
           <label style="cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem;">
             <input type="checkbox" class="attendance-check" data-student-id="${p.id}" ${isPresent ? "checked" : ""}>
@@ -1359,7 +1406,7 @@ function filterRoster() {
   const val = document.getElementById("rosterSearchInput").value.toLowerCase();
   const rows = document.querySelectorAll("#coachStudentRosterTable tr");
   rows.forEach(row => {
-    const name = row.querySelector("td strong")?.textContent.toLowerCase() || "";
+    const name = row.querySelector("td")?.textContent.toLowerCase() || "";
     if (name.includes(val)) {
       row.style.display = "";
     } else {

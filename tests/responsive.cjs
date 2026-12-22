@@ -6,7 +6,7 @@ const failures=new Set()
 function mock(){
   const user={id:'member',email:'member@example.invalid'}
   const role=localStorage.role
-  const profiles=['player','parent','admin'].map(role=>({id:role,user_id:role,name:role,email:user.email,role}))
+  const profiles=['player','parent','coach','admin'].map(role=>({id:role,user_id:role,name:role,email:user.email,role}))
   const tables={admins:[{role:'super_admin'}],profiles,parent_student_relations:[{parent_id:'parent',player_id:'player',active:true}],
     offers:[{id:'offer',title:'Test camp',description:'Example',category:'Summer camp',position:'Home',starts:'2020-01-01',ends:'2099-01-01',state:'Active',priority:1}]}
   function query(table){
@@ -22,8 +22,12 @@ function mock(){
     }})
     return q
   }
+  window.authCalls=[]
   window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:role?{user}:null}}),
-    onAuthStateChange(){},signInWithPassword:async()=>({data:{user}})},storage:{from:()=>({list:async()=>({data:[]})})},
+    onAuthStateChange(){},signInWithPassword:async()=>({data:{user}}),
+    signUp:async input=>{window.authCalls.push(input.options.data.academy_signup_role);return {data:{session:null}}},
+    resend:async input=>{window.authCalls.push(input.type);return {}},
+    resetPasswordForEmail:async()=>{window.authCalls.push('recover');return {}}},storage:{from:()=>({list:async()=>({data:[]})})},
     from:query,rpc:async()=>({data:[]}),channel:()=>query('channel'),removeChannel(){}})}
   window.Chart=class {destroy(){}}
 }
@@ -40,7 +44,7 @@ async function run(){
  const origin='http://127.0.0.1:'+server.address().port
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try {
- for(const [file,role] of [['index',''],['queens',''],['offers',''],['portal',''],['portal','player'],['portal','parent'],['admin','admin'],['health_check','']]){
+ for(const [file,role] of [['index',''],['queens',''],['offers',''],['portal',''],['portal','player'],['portal','parent'],['portal','coach'],['admin','admin'],['health_check','']]){
   const page=await browser.newPage()
   const fail=m=>failures.add(file+' '+role+' '+m)
   page.on('pageerror',e=>fail(e.message))
@@ -84,6 +88,30 @@ async function run(){
     })
     if(JSON.stringify(result.calls)!==JSON.stringify([['place_kit','SAVE'],['submit_entry','CAMP']])||result.price!=='INR 81')fail('coupon submission '+JSON.stringify(result))
   }
+  if(file==='portal'&&!role){
+    const calls=await page.evaluate(async()=>{
+      for(const role of ['player','parent','coach']){
+        switchAuthTab('signup')
+        const form=document.getElementById('signupForm')
+        form.elements.email.value='test@example.invalid'
+        form.elements.fullName.value='Test'
+        form.elements.password.value='qa-only-1234'
+        form.elements.role.value=role
+        form.requestSubmit()
+        await new Promise(resolve=>setTimeout(resolve,10))
+      }
+      document.getElementById('resendForm').requestSubmit()
+      switchAuthTab('forgot')
+      document.getElementById('forgotEmail').value='test@example.invalid'
+      document.getElementById('forgotForm').requestSubmit()
+      await new Promise(resolve=>setTimeout(resolve,10))
+      switchAuthTab('signup')
+      return window.authCalls
+    })
+    if(calls.join()!=='player,parent,coach,signup,recover')fail('auth calls '+calls.join())
+  }
+  await page.evaluate(()=>{if(document.documentElement.dataset.theme!=='dark')document.querySelector('.theme-toggle').click()})
+  if(!await page.locator('#academySky').isVisible())fail('sky hidden')
   const tabs=file==='admin'?await page.locator('.menu-item').count():0
   if(tabs)for(let i=0;i<tabs;i++)await page.locator('.menu-item').nth(i).evaluate(b=>b.click())
   if(tabs){
@@ -93,6 +121,15 @@ async function run(){
   }
   if(file==='portal'&&role&&!await page.locator('#'+role+'Portal').isVisible())fail('dashboard missing')
   if(file==='offers'&&!await page.locator('.rsa-story').count())fail('no story')
+  if(file==='portal'&&role){
+    await page.evaluate(async()=>{
+      currentUser=null;
+      document.getElementById('loginEmail').value='test@example.invalid'
+      document.getElementById('loginPassword').value='qa-only'
+      await handleSignInSubmit({preventDefault(){},target:document.getElementById('signInForm')})
+    })
+    if(await page.evaluate(()=>currentUser?.role)!==role)fail('sign in failed')
+  }
   for(const width of widths){
     await page.setViewportSize({width,height:844})
     for(const theme of ['dark','light']){

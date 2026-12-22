@@ -214,14 +214,62 @@
       await resultOf(client().rpc('issue_invoice',{...row,student:select.value}));
       select.dispatchEvent(new Event('change'));
     });
-    editor(accounts,[['name','Full name'],['email','Account email','email'],['role','Role',['player','parent']]],'Create account',async row=>{
+    const directory=el('section');
+    const picker=el('select'),current=el('label','Manage a member');
+    current.append(picker);
+    const detail=el('div'),status=el('p');
+    status.role='status';
+    directory.append(el('h3','Member directory'),current,detail,status);
+    accounts.append(directory);
+    let people=[];
+    const change=async (member,operation,fields={})=>{
+      await resultOf(client().rpc('manage_member',{member_id:member.id,operation,...fields}));
+      tab('relationships').click();
+    };
+    function memberForm(){
+      const person=people.find(p=>p.id===picker.value);
+      detail.replaceChildren();
+      if(!person)return;
+      if(person.user_id){
+        const fields=[['display_name','Profile name'],['phone_number','Phone','tel',true]];
+        if(person.role==='player')fields.push(['batch','Training batch','text',true]);
+        const form=editor(detail,fields,'Save profile',async values=>{
+          await change(person,'edit',values);
+          status.textContent='Profile updated.';
+        });
+        form.elements.display_name.value=person.name;
+        form.elements.phone_number.value=person.phone||'';
+        if(form.elements.batch)form.elements.batch.value=person.batch_name||'';
+      }
+      const removing=!!person.user_id;
+      detail.append(button(removing?'Remove from academy':'Restore academy access',async()=>{
+        const message=removing?'Remove academy access for '+person.email+'? Their sign-in identity and history will be kept for restoration.':'Restore access and previous links for '+person.email+'?';
+        if(!confirm(message))return;
+        await change(person,removing?'remove':'restore');
+        status.textContent=removing?'Academy access removed. History retained.':'Academy access restored.';
+      }));
+    }
+    picker.onchange=memberForm;
+    tab('relationships').addEventListener('click',async()=>{
+      const selected=picker.value;
+      picker.replaceChildren();detail.replaceChildren();
+      try{
+        const rows=await resultOf(client().from('profiles').select('id,user_id,name,email,role,phone,batch_name').order('name'));
+        people=rows.filter(r=>['player','parent','coach'].includes(r.role));
+        for(const p of people)picker.add(new Option([p.name,p.email,p.role==='player'?'student':p.role,p.user_id?'':'removed'].filter(Boolean).join(' / '),p.id));
+        if(people.some(p=>p.id===selected))picker.value=selected;
+        memberForm();
+      }catch(e){status.textContent=e.message;}
+    });
+    accounts.append(el('h3','Create an account'));
+    editor(accounts,[['name','Full name'],['email','Account email','email'],['role','Role',['player','parent','coach']]],'Create account',async row=>{
       await resultOf(client().functions.invoke('academy-account',{body:row}));
       tab('relationships').click();
       return 'Account created. Finish linking players before sending a password setup email.';
     });
     editor(accounts,[['email','Linked account email','email']],'Send password setup email',async ({email})=>{
       const account=await resultOf(client().from('profiles').select('id,role').eq('email',email.trim().toLowerCase()).single());
-      if(!['player','parent'].includes(account.role)) throw Error('Choose a student or parent.');
+      if(!['player','parent','coach'].includes(account.role)) throw Error('Choose a member account.');
       if(account.role==='parent'){
         const links=await resultOf(client().from('parent_student_relations').select('id').eq('parent_id',account.id).eq('active',true).limit(1));
         if(!links.length) throw Error('Link a child before sending the setup email.');

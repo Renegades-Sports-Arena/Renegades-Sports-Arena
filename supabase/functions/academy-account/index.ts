@@ -20,7 +20,7 @@ Deno.serve(async req => {
     });
     if (!access.ok || await access.json() !== true) return reply(403,'Head Coach access required');
     const {name,email,role} = await req.json();
-    if (!['player','parent'].includes(role) || typeof name !== 'string' || !name.trim() ||
+    if (!['player','parent','coach'].includes(role) || typeof name !== 'string' || !name.trim() ||
         name.length > 100 || typeof email !== 'string' || email.length > 254 ||
         !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply(400,'Check account details');
     const created = await fetch(url+'/auth/v1/admin/users',{
